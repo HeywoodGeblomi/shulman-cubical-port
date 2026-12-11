@@ -4,7 +4,7 @@
 --   "If X is a set, then any pre-idempotent on X has a splitting."
 -- Splitting type A := Σ (x : X) . f x = x, s = fst, r x = (f x , I x),
 -- K = refl (definitional, as in the paper), H from isSet X.
--- Adapted from /workspace/shulman-agda/src/Shulman/SetLevel.agda (the
+-- Adapted from the earlier shulman-agda development (Shulman/SetLevel.agda; the
 -- cheddar/Panama toy there is not part of this port).
 module Port.SetLevel where
 

@@ -13,7 +13,7 @@
 -- consistent with Theorem 5.3 (Port.Sequential): coherent ones always split.
 -- Proof follows the paper's proof of Thm 4.6 (naturality square (4.3) for
 -- the flip of C+C, then J at the basepoint).
--- Adapted from /workspace/shulman-agda/src/Shulman/NonSplitting.agda.
+-- Adapted from the earlier shulman-agda development (Shulman/NonSplitting.agda).
 module Port.NonSplitting where
 
 open import Cubical.Foundations.Prelude

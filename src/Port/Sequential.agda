@@ -1,5 +1,5 @@
 {-# OPTIONS --cubical --safe --guardedness #-}
--- Adapted (copied with light edits) from /workspace/shulman-agda/src/Shulman/Sequential.agda.
+-- Adapted (copied with light edits) from the earlier shulman-agda development (Shulman/Sequential.agda).
 -- Theorem 5.3 of Shulman (arXiv:1507.03634): assuming function
 -- extensionality (built into Cubical Agda), any quasi-idempotent splits,
 -- via the sequential limit  A := Σ (a : ℕ → X) Π (n : ℕ) . f (a (n+1)) = a n.

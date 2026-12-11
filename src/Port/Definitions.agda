@@ -1,6 +1,6 @@
 {-# OPTIONS --cubical --safe --guardedness #-}
--- Adapted (copied with light edits) from /workspace/shulman-agda/src/Shulman/Definitions.agda
--- (earlier local port on this box). Self-contained: depends only on cubical-0.9.
+-- Adapted (copied with light edits) from the earlier shulman-agda development
+-- (Shulman/Definitions.agda). Self-contained: depends only on cubical-0.9.
 -- Definitions from M. Shulman, "Idempotents in intensional type theory",
 -- LMCS 12(3:9) 2016, arXiv:1507.03634, Section 3.
 module Port.Definitions where

@@ -1,8 +1,8 @@
 # Setup
 
 This repository holds the Cubical Agda sources of the port. Build output and the
-toolchain are not included. The local `_build/` and `tools/` entries were symlinks
-into `/var/tmp`, and `logs/` held build logs.
+toolchain are not included. Agda writes interfaces under `_build/`, and the
+scripts write logs under `logs/`.
 
 ## Requirements
 * **Agda 2.8.0.2.** A prebuilt Linux binary is at
@@ -17,30 +17,33 @@ The library `shulman-cubical-port.agda-lib` depends on `cubical-0.9`, so Agda ha
 to be able to find that library by name.
 
 ## Paths used by the scripts
-`build_all.sh`, `run-negcontrols.sh` and `run-negcontrols-n6.sh` read three
-environment variables. The defaults are the original local layout, so existing
-local use is unchanged:
+`build_all.sh`, `run-negcontrols.sh` and `run-negcontrols-n6.sh` read these
+environment variables:
 
 ```
-SHULMAN_BUILD=/var/tmp/shulman-cubical-port-build
-AGDA_BIN=$SHULMAN_BUILD/tools/agda                 # Agda 2.8.0.2 binary
-AGDA_DIR=$SHULMAN_BUILD/agda-dir                   # registry dir holding the `libraries` file
-# cubical v0.9 is expected at $SHULMAN_BUILD/tools/cubical-0.9/ in the default layout
+AGDA_BIN=agda
+# default: `agda` on PATH
+
+# AGDA_DIR is unset by default, so Agda uses ~/.agda
+# (libraries file: ~/.agda/libraries)
+
+# AGDA_LIBRARIES defaults to ~/.agda/libraries.
+# Point it at another file named `libraries` to use that registry: the scripts
+# then export AGDA_DIR as that file's directory. A local cubical v0.9 checkout
+# is registered by listing its cubical.agda-lib in the libraries file.
 ```
 
-CI (`.github/workflows/ci.yml`) sets `AGDA_BIN` and `AGDA_DIR` instead (see
+CI (`.github/workflows/ci.yml`) sets `AGDA_BIN` and `AGDA_DIR` (see
 `ci/`: `check-forbidden.sh` scans `src/Port` for postulates, TERMINATING pragmas and
 holes outside comments; `check-neg-logs.sh` checks each negative control was rejected
 for the expected reason).
 
-To use the defaults, recreate that layout (or export `AGDA_BIN` and `AGDA_DIR` to point elsewhere):
+Register cubical, then build:
 
 ```sh
-B=/var/tmp/shulman-cubical-port-build
-mkdir -p "$B/tools" "$B/agda-dir"
-# put the Agda 2.8.0.2 binary at $B/tools/agda and make it executable
-# unpack cubical v0.9 so that $B/tools/cubical-0.9/cubical.agda-lib exists
-echo "$B/tools/cubical-0.9/cubical.agda-lib" > "$B/agda-dir/libraries"
+mkdir -p ~/.agda
+# cubical.agda-lib from a local cubical v0.9 checkout
+echo "$HOME/cubical-0.9/cubical.agda-lib" >> ~/.agda/libraries
 
 git clone https://github.com/HeywoodGeblomi/shulman-cubical-port
 cd shulman-cubical-port
@@ -83,8 +86,10 @@ bash run-negcontrols.sh      # every file in src/NegControls must be rejected
 bash run-negcontrols-n6.sh   # N6 (constant retraction) only; must be rejected
 sha256sum -c SHA256SUMS      # verifies the source, script and README hashes
 ```
-See the sections above for the hard-coded `/var/tmp/shulman-cubical-port-build`
-paths and for how to run Agda directly from another location.
+The scripts honor `AGDA_BIN` (default: `agda` on `PATH`), `AGDA_DIR` (default:
+unset, so Agda uses `~/.agda`), and `AGDA_LIBRARIES` (default:
+`~/.agda/libraries`). See above for how to register cubical and how to run
+Agda directly from another location.
 
 ## License
 MIT; see `LICENSE`. To cite this port, see `CITATION.cff`.

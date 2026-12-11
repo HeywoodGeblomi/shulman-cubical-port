@@ -3,7 +3,7 @@
 [![CI](https://github.com/HeywoodGeblomi/shulman-cubical-port/actions/workflows/ci.yml/badge.svg)](https://github.com/HeywoodGeblomi/shulman-cubical-port/actions/workflows/ci.yml)
 
 Source: M. Shulman, *Idempotents in intensional type theory*, LMCS 12(3:9) 2016,
-arXiv:1507.03634. Code was copied from the earlier local port in /workspace/shulman-agda, with
+arXiv:1507.03634. Code was copied from the earlier shulman-agda development, with
 attribution in each file header. This folder is self-contained and depends only on cubical-0.9.
 This repository is public: https://github.com/HeywoodGeblomi/shulman-cubical-port
 
@@ -83,13 +83,11 @@ This repository is public: https://github.com/HeywoodGeblomi/shulman-cubical-por
 | N5Terminating | `{-# TERMINATING #-} loop : ⊥` | SafeFlagTerminating |
 
 ## Tools and build
-* **Agda 2.8.0.2** (prebuilt static binary) and **agda/cubical v0.9**. Both were copied from
-  /var/tmp/shulman-agda/tools into **/var/tmp/shulman-cubical-port-build/tools**, together with
-  cubical's prebuilt `_build`.
-  * Because of the copy, nothing in shulman-agda's shared tools is read for writing or rebuilt.
-* The library registry is `AGDA_DIR=/var/tmp/shulman-cubical-port-build/agda-dir` (file `libraries`).
-* Project build output goes to `./_build`, which is a symlink to
-  `/var/tmp/shulman-cubical-port-build/project-_build`. `./tools` is a symlink to the tools dir.
+* **Agda 2.8.0.2** and **agda/cubical v0.9**. Install Agda so `agda` is on `PATH`, and register a local cubical v0.9 checkout in Agda's libraries file.
+  * `AGDA_BIN` is the Agda binary (default: `agda` on `PATH`).
+  * `AGDA_DIR` is the library registry directory (default: unset, so Agda uses `~/.agda`).
+  * `AGDA_LIBRARIES` is the libraries file (default: `~/.agda/libraries`). If it names another file called `libraries` and `AGDA_DIR` is unset, the scripts set `AGDA_DIR` to that file's directory.
+* Project build output goes to `./_build` (Agda creates it when it is missing).
 * `./build_all.sh` typechecks `src/Everything.agda` and exits nonzero on failure.
 * `./run-negcontrols.sh` exits nonzero if any control is accepted.
 * `sha256sum -c SHA256SUMS` verifies all source, script and doc files. Build output is not covered.

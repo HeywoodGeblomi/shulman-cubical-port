@@ -1,7 +1,7 @@
 {-# OPTIONS --cubical --safe --guardedness #-}
 -- Definition 4.2 and Lemma 4.3 of Shulman (arXiv:1507.03634):
 -- the Cantor space C := ℕ → 2, and C ≃ C + C.
--- Adapted from /workspace/shulman-agda/src/Shulman/NonSplitting.agda.
+-- Adapted from the earlier shulman-agda development (Shulman/NonSplitting.agda).
 module Port.Cantor where
 
 open import Cubical.Foundations.Prelude
