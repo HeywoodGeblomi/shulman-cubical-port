@@ -1,0 +1,8 @@
+_build/
+_build
+tools/
+tools
+logs/
+*.agdai
+agda-dir/
+AGDA_DIR/

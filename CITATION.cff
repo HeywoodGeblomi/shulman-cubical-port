@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, and cite the paper it ports."
+title: "shulman-cubical-port: a Cubical Agda port of Shulman's idempotents in intensional type theory"
+type: software
+authors:
+  - name: "HeywoodGeblomi"
+license: MIT
+repository-code: "https://github.com/HeywoodGeblomi/shulman-cubical-port"
+url: "https://github.com/HeywoodGeblomi/shulman-cubical-port"
+abstract: >-
+  Cubical Agda port of Shulman, Idempotents in intensional type theory:
+  Theorem 3.7 (every idempotent on an hSet splits), Theorem 5.3 (every
+  quasi-idempotent splits), and Theorem 4.6 (the pre-idempotent Z -> Z + C on
+  BAut(C) does not split), plus a decidable-subset retract lemma.
+  Checked with --safe and no postulates.
+keywords:
+  - Agda
+  - Cubical Agda
+  - homotopy type theory
+  - idempotents
+  - formal verification
+references:
+  - type: article
+    authors:
+      - family-names: Shulman
+        given-names: Michael
+    title: "Idempotents in intensional type theory"
+    journal: "Logical Methods in Computer Science"
+    volume: 12
+    issue: 3
+    year: 2016
+    doi: "10.2168/LMCS-12(3:9)2016"
+    identifiers:
+      - type: other
+        value: "arXiv:1507.03634"
+    url: "https://arxiv.org/abs/1507.03634"
