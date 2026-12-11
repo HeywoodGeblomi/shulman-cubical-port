@@ -1,0 +1,766 @@
+diff --git a/src/foundation.lagda.md b/src/foundation.lagda.md
+index d451581..73128bd 100644
+--- a/src/foundation.lagda.md
++++ b/src/foundation.lagda.md
+@@ -279,6 +279,7 @@ open import foundation.homotopy-induction public
+ open import foundation.homotopy-preorder-of-types public
+ open import foundation.horizontal-composition-spans-of-spans public
+ open import foundation.idempotent-maps public
++open import foundation.idempotent-maps-that-do-not-split public
+ open import foundation.identity-systems public
+ open import foundation.identity-truncated-types public
+ open import foundation.identity-types public
+@@ -287,6 +288,7 @@ open import foundation.images-subtypes public
+ open import foundation.implicit-function-types public
+ open import foundation.impredicative-encodings public
+ open import foundation.impredicative-universes public
++open import foundation.incoherent-idempotence-witnesses public
+ open import foundation.induction-principle-propositional-truncation public
+ open import foundation.inequality-booleans public
+ open import foundation.inequality-truncation-levels public
+diff --git a/src/foundation/idempotent-maps-that-do-not-split.lagda.md b/src/foundation/idempotent-maps-that-do-not-split.lagda.md
+new file mode 100644
+index 0000000..76f973c
+--- /dev/null
++++ b/src/foundation/idempotent-maps-that-do-not-split.lagda.md
+@@ -0,0 +1,376 @@
++# Idempotent maps that do not split
++
++```agda
++module foundation.idempotent-maps-that-do-not-split where
++```
++
++<details><summary>Imports</summary>
++
++```agda
++open import foundation.action-on-identifications-functions
++open import foundation.connected-components-universes
++open import foundation.coproduct-types
++open import foundation.dependent-pair-types
++open import foundation.equivalences
++open import foundation.function-types
++open import foundation.functoriality-coproduct-types
++open import foundation.functoriality-propositional-truncation
++open import foundation.homotopies
++open import foundation.idempotent-maps
++open import foundation.identity-types
++open import foundation.negation
++open import foundation.propositional-truncations
++open import foundation.quasicoherently-idempotent-maps
++open import foundation.raising-universe-levels
++open import foundation.split-idempotent-maps
++open import foundation.type-arithmetic-coproduct-types
++open import foundation.universe-levels
++
++open import set-theory.cantor-space
++open import set-theory.coproduct-decomposition-cantor-space
++```
++
++</details>
++
++## Idea
++
++Let `C` be a type equipped with an
++[equivalence](foundation-core.equivalences.md) `e : C + C ≃ C`, for instance the
++[Cantor space](set-theory.cantor-space.md). On the
++[connected component](foundation.connected-components-universes.md)
++`BAut C ≐ Σ (Z : 𝒰), ║ C ≃ Z ║` of the universe at `C`, the map
++
++```text
++  f : BAut C → BAut C
++  f Z ≐ Z + C
++```
++
++is [idempotent](foundation.idempotent-maps.md), via the equivalences
++
++```text
++  (Z + C) + C ≃ Z + (C + C) ≃ Z + C.
++```
++
++If `C` is moreover inhabited, then `f` is not
++[quasicoherently idempotent](foundation.quasicoherently-idempotent-maps.md):
++there is no idempotence witness `I` for `f` at all, coherent or not with the one
++above, that admits a quasicoherence witness. Since split idempotent maps are
++quasicoherently idempotent, it follows that `f` does not
++[split](foundation.split-idempotent-maps.md), in any universe. This is Theorem
++4.6 of {{#cite Shu17}}, stated there for the Cantor space `C ≐ (ℕ → bool)`.
++
++**Proof sketch.** Write `φ_Z : (Z + C) + C ≃ Z + C` for the equivalence
++underlying `I Z`. By path induction, every identification `p : Z ＝ Z'` in
++`BAut C`, with underlying equivalence `ε`, gives a commuting square
++
++```text
++                  φ_Z
++  (Z + C) + C ---------> Z + C
++       |                   |
++  (ε+id)+id              ε+id
++       ∨                   ∨
++  (Z'+ C) + C ---------> Z'+ C.
++                  φ_Z'
++```
++
++Also by path induction, the equivalence underlying `ap f q` is `ε_q + id`. Now
++let `Z ≐ f C ≐ C + C` and let `ε` be the swap of `C + C`. An element `y` in the
++first added summand of `((C + C) + C) + C` is fixed by `(ε+id)+id`, so `φ_Z y`
++is fixed by `ε + id`. On the other hand, the quasicoherence
++`ap f (I C) ＝ I (f C)` gives `φ_Z ~ φ_C + id`, so `φ_Z y` lies in the left
++summand `C + C` of `(C + C) + C`, where `ε + id` has no fixed points.
++
++## Definitions
++
++### The endomorphism `Z ↦ Z + C` of `BAut C`
++
++```agda
++module _
++  {l : Level} (C : UU l) (e : (C + C) ≃ C)
++  where
++
++  equiv-add-summand-equiv-coproduct-self :
++    {Z : UU l} → C ≃ Z → C ≃ (Z + C)
++  equiv-add-summand-equiv-coproduct-self h =
++    equiv-coproduct h id-equiv ∘e inv-equiv e
++
++  endo-coproduct-component-UU : component-UU C → component-UU C
++  pr1 (endo-coproduct-component-UU Z) = type-component-UU Z + C
++  pr2 (endo-coproduct-component-UU Z) =
++    map-trunc-Prop
++      ( equiv-add-summand-equiv-coproduct-self)
++      ( mere-equiv-component-UU Z)
++```
++
++## Properties
++
++### The endomorphism `Z ↦ Z + C` is idempotent
++
++```agda
++module _
++  {l : Level} (C : UU l) (e : (C + C) ≃ C)
++  where
++
++  equiv-is-idempotent-endo-coproduct-component-UU :
++    (Z : component-UU C) →
++    ((type-component-UU Z + C) + C) ≃ (type-component-UU Z + C)
++  equiv-is-idempotent-endo-coproduct-component-UU Z =
++    equiv-coproduct id-equiv e ∘e associative-coproduct
++
++  is-idempotent-endo-coproduct-component-UU :
++    is-idempotent (endo-coproduct-component-UU C e)
++  is-idempotent-endo-coproduct-component-UU Z =
++    eq-equiv-component-UU
++      ( endo-coproduct-component-UU C e (endo-coproduct-component-UU C e Z))
++      ( endo-coproduct-component-UU C e Z)
++      ( equiv-is-idempotent-endo-coproduct-component-UU Z)
++```
++
++### Equivalences underlying identifications in the image of `Z ↦ Z + C`
++
++```agda
++module _
++  {l : Level} (C : UU l) (e : (C + C) ≃ C)
++  where
++
++  htpy-equiv-eq-ap-endo-coproduct-component-UU :
++    {Z W : component-UU C} (q : Z ＝ W) →
++    map-equiv
++      ( equiv-eq-component-UU (ap (endo-coproduct-component-UU C e) q)) ~
++    map-coproduct (map-equiv (equiv-eq-component-UU q)) id
++  htpy-equiv-eq-ap-endo-coproduct-component-UU {Z} refl =
++    inv-htpy (id-map-coproduct (type-component-UU Z) C)
++```
++
++### Naturality of idempotence witnesses of `Z ↦ Z + C`
++
++```agda
++module _
++  {l : Level} (C : UU l) (e : (C + C) ≃ C)
++  (I : is-idempotent (endo-coproduct-component-UU C e))
++  where
++
++  map-is-idempotent-endo-coproduct-component-UU :
++    (Z : component-UU C) →
++    (type-component-UU Z + C) + C → type-component-UU Z + C
++  map-is-idempotent-endo-coproduct-component-UU Z =
++    map-equiv (equiv-eq-component-UU (I Z))
++
++  abstract
++    htpy-id-map-coproduct-map-coproduct-id :
++      {A : UU l} →
++      map-coproduct (map-coproduct (id {A = A}) (id {A = C})) (id {A = C}) ~ id
++    htpy-id-map-coproduct-map-coproduct-id {A} (inl x) =
++      ap inl (id-map-coproduct A C x)
++    htpy-id-map-coproduct-map-coproduct-id (inr x) = refl
++
++  abstract
++    naturality-map-is-idempotent-endo-coproduct-component-UU :
++      {Z W : component-UU C} (p : Z ＝ W) →
++      ( map-is-idempotent-endo-coproduct-component-UU W ∘
++        map-coproduct
++          ( map-coproduct (map-equiv (equiv-eq-component-UU p)) id)
++          ( id)) ~
++      ( map-coproduct (map-equiv (equiv-eq-component-UU p)) id ∘
++        map-is-idempotent-endo-coproduct-component-UU Z)
++    naturality-map-is-idempotent-endo-coproduct-component-UU {Z} refl y =
++      ( ap
++        ( map-is-idempotent-endo-coproduct-component-UU Z)
++        ( htpy-id-map-coproduct-map-coproduct-id y)) ∙
++      ( inv
++        ( id-map-coproduct
++          ( type-component-UU Z)
++          ( C)
++          ( map-is-idempotent-endo-coproduct-component-UU Z y)))
++```
++
++### The swap of `C + C` has no fixed points
++
++```agda
++module _
++  {l : Level} {C : UU l}
++  where
++
++  abstract
++    no-fixed-points-map-commutative-coproduct :
++      (w : C + C) → ¬ (w ＝ map-commutative-coproduct w)
++    no-fixed-points-map-commutative-coproduct (inl x) = neq-inl-inr
++    no-fixed-points-map-commutative-coproduct (inr x) = neq-inr-inl
++```
++
++### The endomorphism `Z ↦ Z + C` is not quasicoherently idempotent if `C` is inhabited
++
++```agda
++module _
++  {l : Level} (C : UU l) (e : (C + C) ≃ C)
++  where
++
++  point-component-UU : component-UU C
++  pr1 point-component-UU = C
++  pr2 point-component-UU = unit-trunc-Prop id-equiv
++
++  loop-swap-component-UU :
++    endo-coproduct-component-UU C e point-component-UU ＝
++    endo-coproduct-component-UU C e point-component-UU
++  loop-swap-component-UU =
++    eq-equiv-component-UU
++      ( endo-coproduct-component-UU C e point-component-UU)
++      ( endo-coproduct-component-UU C e point-component-UU)
++      ( commutative-coproduct)
++
++  compute-equiv-eq-loop-swap-component-UU :
++    equiv-eq-component-UU loop-swap-component-UU ＝ commutative-coproduct
++  compute-equiv-eq-loop-swap-component-UU =
++    is-section-map-inv-is-equiv
++      ( is-equiv-equiv-eq-component-UU-Level
++        ( endo-coproduct-component-UU C e point-component-UU)
++        ( endo-coproduct-component-UU C e point-component-UU))
++      ( commutative-coproduct)
++
++  is-not-quasicoherently-idempotent-endo-coproduct-component-UU :
++    C → ¬ (is-quasicoherently-idempotent (endo-coproduct-component-UU C e))
++  is-not-quasicoherently-idempotent-endo-coproduct-component-UU c (I , J) =
++    no-fixed-points-map-commutative-coproduct w
++      ( ( is-injective-inl
++          ( ( inv α) ∙
++            ( ( naturality-map-is-idempotent-endo-coproduct-component-UU
++                ( C)
++                ( e)
++                ( I)
++                ( loop-swap-component-UU)
++                ( y)) ∙
++              ( ap
++                ( map-coproduct
++                  ( map-equiv (equiv-eq-component-UU loop-swap-component-UU))
++                  ( id))
++                ( α))))) ∙
++        ( ap
++          ( λ ε → map-equiv ε w)
++          ( compute-equiv-eq-loop-swap-component-UU)))
++    where
++    Z : component-UU C
++    Z = endo-coproduct-component-UU C e point-component-UU
++    φ : (Z' : component-UU C) →
++        (type-component-UU Z' + C) + C → type-component-UU Z' + C
++    φ = map-is-idempotent-endo-coproduct-component-UU C e I
++    y : ((C + C) + C) + C
++    y = inl (inr c)
++    w : C + C
++    w = φ point-component-UU (inr c)
++    α : φ Z y ＝ inl w
++    α =
++      ( ap
++        ( λ q → map-equiv (equiv-eq-component-UU q) y)
++        ( inv (J point-component-UU))) ∙
++      ( htpy-equiv-eq-ap-endo-coproduct-component-UU C e
++        ( I point-component-UU)
++        ( y))
++```
++
++### The endomorphism `Z ↦ Z + C` does not split if `C` is inhabited
++
++```agda
++module _
++  {l : Level} (C : UU l) (e : (C + C) ≃ C)
++  where
++
++  is-not-split-idempotent-endo-coproduct-component-UU :
++    {l2 : Level} → C →
++    ¬ (is-split-idempotent l2 (endo-coproduct-component-UU C e))
++  is-not-split-idempotent-endo-coproduct-component-UU c H =
++    is-not-quasicoherently-idempotent-endo-coproduct-component-UU C e c
++      ( is-quasicoherently-idempotent-is-split-idempotent H)
++
++  is-not-quasicoherent-is-idempotent-endo-coproduct-component-UU :
++    C →
++    ¬ ( quasicoherence-is-idempotent
++        ( endo-coproduct-component-UU C e)
++        ( is-idempotent-endo-coproduct-component-UU C e))
++  is-not-quasicoherent-is-idempotent-endo-coproduct-component-UU c J =
++    is-not-quasicoherently-idempotent-endo-coproduct-component-UU C e c
++      ( is-idempotent-endo-coproduct-component-UU C e , J)
++```
++
++## Theorem 4.6: an idempotent on `BAut` of the Cantor space that does not split
++
++```agda
++endo-coproduct-component-UU-cantor-space :
++  component-UU cantor-space → component-UU cantor-space
++endo-coproduct-component-UU-cantor-space =
++  endo-coproduct-component-UU cantor-space equiv-fold-cantor-space
++
++is-idempotent-endo-coproduct-component-UU-cantor-space :
++  is-idempotent endo-coproduct-component-UU-cantor-space
++is-idempotent-endo-coproduct-component-UU-cantor-space =
++  is-idempotent-endo-coproduct-component-UU
++    ( cantor-space)
++    ( equiv-fold-cantor-space)
++
++is-not-quasicoherently-idempotent-endo-coproduct-component-UU-cantor-space :
++  ¬ (is-quasicoherently-idempotent endo-coproduct-component-UU-cantor-space)
++is-not-quasicoherently-idempotent-endo-coproduct-component-UU-cantor-space =
++  is-not-quasicoherently-idempotent-endo-coproduct-component-UU
++    ( cantor-space)
++    ( equiv-fold-cantor-space)
++    ( point-cantor-space)
++
++is-not-split-idempotent-endo-coproduct-component-UU-cantor-space :
++  {l : Level} →
++  ¬ (is-split-idempotent l endo-coproduct-component-UU-cantor-space)
++is-not-split-idempotent-endo-coproduct-component-UU-cantor-space =
++  is-not-split-idempotent-endo-coproduct-component-UU
++    ( cantor-space)
++    ( equiv-fold-cantor-space)
++    ( point-cantor-space)
++```
++
++## Corollary: not every idempotent map is quasicoherently idempotent
++
++The following is the internal content of Corollary 4.7 of {{#cite Shu17}}. The
++corollary itself, that the statement "all pre-idempotents split" is not provable
++in Martin-Löf type theory, is a metatheorem; it follows from the theorem above
++together with the consistency of univalence and propositional truncations, and
++is not stated in Agda.
++
++```agda
++module _
++  (l : Level)
++  where
++
++  raise-cantor-space : UU l
++  raise-cantor-space = raise l cantor-space
++
++  equiv-fold-raise-cantor-space :
++    (raise-cantor-space + raise-cantor-space) ≃ raise-cantor-space
++  equiv-fold-raise-cantor-space =
++    ( compute-raise l cantor-space) ∘e
++    ( equiv-fold-cantor-space) ∘e
++    ( equiv-coproduct
++      ( inv-equiv (compute-raise l cantor-space))
++      ( inv-equiv (compute-raise l cantor-space)))
++
++  not-all-idempotent-maps-are-quasicoherently-idempotent :
++    ¬ ( (X : UU (lsuc l)) (f : X → X) →
++        is-idempotent f → is-quasicoherently-idempotent f)
++  not-all-idempotent-maps-are-quasicoherently-idempotent H =
++    is-not-quasicoherently-idempotent-endo-coproduct-component-UU
++      ( raise-cantor-space)
++      ( equiv-fold-raise-cantor-space)
++      ( map-raise point-cantor-space)
++      ( H _ _
++        ( is-idempotent-endo-coproduct-component-UU
++          ( raise-cantor-space)
++          ( equiv-fold-raise-cantor-space)))
++
++  not-all-idempotent-maps-split :
++    (l2 : Level) →
++    ¬ ( (X : UU (lsuc l)) (f : X → X) →
++        is-idempotent f → is-split-idempotent l2 f)
++  not-all-idempotent-maps-split l2 H =
++    not-all-idempotent-maps-are-quasicoherently-idempotent
++      ( λ X f I → is-quasicoherently-idempotent-is-split-idempotent (H X f I))
++```
++
++## References
++
++{{#bibliography}}
+diff --git a/src/foundation/incoherent-idempotence-witnesses.lagda.md b/src/foundation/incoherent-idempotence-witnesses.lagda.md
+new file mode 100644
+index 0000000..5562803
+--- /dev/null
++++ b/src/foundation/incoherent-idempotence-witnesses.lagda.md
+@@ -0,0 +1,125 @@
++# Incoherent idempotence witnesses
++
++```agda
++module foundation.incoherent-idempotence-witnesses where
++```
++
++<details><summary>Imports</summary>
++
++```agda
++open import foundation.action-on-identifications-functions
++open import foundation.boolean-operations
++open import foundation.booleans
++open import foundation.constant-maps
++open import foundation.dependent-pair-types
++open import foundation.equivalences
++open import foundation.idempotent-maps
++open import foundation.identity-types
++open import foundation.negated-equality
++open import foundation.negation
++open import foundation.quasicoherently-idempotent-maps
++open import foundation.univalence
++open import foundation.universe-levels
++```
++
++</details>
++
++## Idea
++
++It is easy to give an [idempotence witness](foundation.idempotent-maps.md)
++`I : f ∘ f ~ f` that cannot be extended to a
++[quasicoherence](foundation.quasicoherently-idempotent-maps.md) witness: if
++`p : x₀ ＝ x₀` is a nontrivial loop, then `I x ≐ p` is an idempotence witness
++for the constant map at `x₀`, but the quasicoherence condition at any point says
++`refl ＝ p`. This is Example 4.1 of {{#cite Shu17}}. Note that the constant map
++is nevertheless quasicoherently idempotent, via the trivial witness
++`I' x ≐ refl`, so this example says nothing about the _map_; for a map that
++admits no quasicoherent idempotence witness at all, see
++[`foundation.idempotent-maps-that-do-not-split`](foundation.idempotent-maps-that-do-not-split.md).
++
++## Definitions
++
++### The idempotence witness of a constant map given by a loop
++
++```agda
++module _
++  {l : Level} {X : UU l} (x₀ : X) (p : x₀ ＝ x₀)
++  where
++
++  is-idempotent-const-loop : is-idempotent (const X x₀)
++  is-idempotent-const-loop _ = p
++```
++
++## Properties
++
++### The idempotence witness given by a nontrivial loop is not quasicoherent
++
++```agda
++module _
++  {l : Level} {X : UU l} (x₀ : X) (p : x₀ ＝ x₀)
++  where
++
++  eq-refl-quasicoherence-is-idempotent-const-loop :
++    quasicoherence-is-idempotent (const X x₀) (is-idempotent-const-loop x₀ p) →
++    refl ＝ p
++  eq-refl-quasicoherence-is-idempotent-const-loop J =
++    inv (ap-const x₀ p) ∙ J x₀
++
++  is-not-quasicoherent-is-idempotent-const-loop :
++    p ≠ refl →
++    ¬ ( quasicoherence-is-idempotent
++        ( const X x₀)
++        ( is-idempotent-const-loop x₀ p))
++  is-not-quasicoherent-is-idempotent-const-loop np J =
++    np (inv (eq-refl-quasicoherence-is-idempotent-const-loop J))
++```
++
++### Constant maps are quasicoherently idempotent
++
++```agda
++module _
++  {l : Level} {X : UU l} (x₀ : X)
++  where
++
++  is-quasicoherently-idempotent-const :
++    is-quasicoherently-idempotent (const X x₀)
++  pr1 is-quasicoherently-idempotent-const _ = refl
++  pr2 is-quasicoherently-idempotent-const _ = refl
++```
++
++## Examples
++
++### An incoherent idempotence witness on the universe
++
++By [univalence](foundation.univalence.md), negation of booleans gives a loop at
++`bool` in the universe that is not `refl`.
++
++```agda
++loop-neg-bool : bool ＝ bool
++loop-neg-bool = eq-equiv equiv-neg-bool
++
++neq-refl-loop-neg-bool : loop-neg-bool ≠ refl
++neq-refl-loop-neg-bool q =
++  neq-false-true-bool
++    ( ap
++      ( λ e → map-equiv e true)
++      ( inv (is-section-eq-equiv equiv-neg-bool) ∙ ap equiv-eq q))
++
++is-idempotent-const-bool-loop-neg-bool : is-idempotent (const (UU lzero) bool)
++is-idempotent-const-bool-loop-neg-bool =
++  is-idempotent-const-loop bool loop-neg-bool
++
++is-not-quasicoherent-is-idempotent-const-bool-loop-neg-bool :
++  ¬ ( quasicoherence-is-idempotent
++      ( const (UU lzero) bool)
++      ( is-idempotent-const-bool-loop-neg-bool))
++is-not-quasicoherent-is-idempotent-const-bool-loop-neg-bool =
++  is-not-quasicoherent-is-idempotent-const-loop
++    ( bool)
++    ( loop-neg-bool)
++    ( neq-refl-loop-neg-bool)
++```
++
++## References
++
++{{#bibliography}}
+diff --git a/src/literature/idempotents-in-intensional-type-theory.lagda.md b/src/literature/idempotents-in-intensional-type-theory.lagda.md
+index d16ea8d..f126512 100644
+--- a/src/literature/idempotents-in-intensional-type-theory.lagda.md
++++ b/src/literature/idempotents-in-intensional-type-theory.lagda.md
+@@ -241,14 +241,16 @@ quasi-idempotent. Such a map is constructed on the
+ [connected component of the universe](foundation.connected-components-universes.md)
+ at the [cantor space](set-theory.cantor-space.md), i.e., its classifying space.
+ 
+-> This section remains to be formalized.
+-> [#1103](https://github.com/UniMath/agda-unimath/issues/1103)
+-
+ **Example 4.1.** An example of an idempotence witness that cannot be extended to
+ a coherent system of idempotence data.
+ 
+ ```agda
+--- TODO
++open import foundation.incoherent-idempotence-witnesses using
++  ( is-idempotent-const-loop -- "I(x) :≡ p"
++  ; is-not-quasicoherent-is-idempotent-const-loop
++  ; is-quasicoherently-idempotent-const -- "we could simply have taken I'(x) :≡ refl"
++  ; is-not-quasicoherent-is-idempotent-const-bool-loop-neg-bool -- the instance at the universe and `2`
++  )
+ ```
+ 
+ **Definition 4.2.** The Cantor space.
+@@ -262,7 +264,9 @@ open import set-theory.cantor-space using
+ **Lemma 4.3.** Assuming function extensionality, `C ≃ (C + C)`.
+ 
+ ```agda
+--- TODO
++open import set-theory.coproduct-decomposition-cantor-space using
++  ( equiv-coproduct-decomposition-cantor-space
++  )
+ ```
+ 
+ **Definition 4.5.** $B\operatorname{Aut}({-})$.
+@@ -276,8 +280,21 @@ open import foundation.connected-components-universes using
+ **Theorem 4.6.** There exists a pre-idempotent on $B\operatorname{Aut}(C)$ that
+ does not split.
+ 
++The formalization proves the theorem for the connected component of the universe
++at any inhabited type `C` equipped with an equivalence `C + C ≃ C`, and
++specializes it to the Cantor space. As noted at the end of the proof in the
++article, the map is not even quasicoherently idempotent.
++
+ ```agda
+--- TODO
++open import foundation.idempotent-maps-that-do-not-split using
++  ( endo-coproduct-component-UU -- "f(Z) :≡ Z + C"
++  ; is-idempotent-endo-coproduct-component-UU -- "(4.1)"
++  ; naturality-map-is-idempotent-endo-coproduct-component-UU -- "(4.2)"
++  ; is-not-quasicoherently-idempotent-endo-coproduct-component-UU
++  ; is-not-split-idempotent-endo-coproduct-component-UU
++  ; is-not-split-idempotent-endo-coproduct-component-UU-cantor-space
++  ; is-not-quasicoherently-idempotent-endo-coproduct-component-UU-cantor-space
++  )
+ ```
+ 
+ **Corollary 4.7.** It is impossible to prove in MLTT that all pre-idempotents
+@@ -286,7 +303,14 @@ split, or even that all pre-idempotents are quasi-idempotent.
+ The previous theorem shows that in MLTT with univalence and propositional
+ truncations the statement that all pre-idempotents split is false. Thus if it
+ were provable in MLTT then MLTT with univalence and propositional truncations
+-would be inconsistent, but it is not.
++would be inconsistent, but it is not. The internal statement is formalized.
++
++```agda
++open import foundation.idempotent-maps-that-do-not-split using
++  ( not-all-idempotent-maps-split
++  ; not-all-idempotent-maps-are-quasicoherently-idempotent
++  )
++```
+ 
+ ## 5 All quasi-idempotents split
+ 
+diff --git a/src/set-theory.lagda.md b/src/set-theory.lagda.md
+index af63548..f17576e 100644
+--- a/src/set-theory.lagda.md
++++ b/src/set-theory.lagda.md
+@@ -57,6 +57,7 @@ open import set-theory.cardinality-recursive-sets public
+ open import set-theory.cardinals public
+ open import set-theory.cardinals-with-decidable-existential-quantifications public
+ open import set-theory.complemented-inequality-cardinals public
++open import set-theory.coproduct-decomposition-cantor-space public
+ open import set-theory.countable-sets public
+ open import set-theory.cumulative-hierarchy public
+ open import set-theory.decidable-cardinals public
+diff --git a/src/set-theory/coproduct-decomposition-cantor-space.lagda.md b/src/set-theory/coproduct-decomposition-cantor-space.lagda.md
+new file mode 100644
+index 0000000..2a24592
+--- /dev/null
++++ b/src/set-theory/coproduct-decomposition-cantor-space.lagda.md
+@@ -0,0 +1,140 @@
++# The coproduct decomposition of the Cantor space
++
++```agda
++module set-theory.coproduct-decomposition-cantor-space where
++```
++
++<details><summary>Imports</summary>
++
++```agda
++open import elementary-number-theory.natural-numbers
++
++open import foundation.booleans
++open import foundation.coproduct-types
++open import foundation.dependent-pair-types
++open import foundation.equivalences
++open import foundation.function-extensionality
++open import foundation.function-types
++open import foundation.homotopies
++open import foundation.identity-types
++open import foundation.retractions
++open import foundation.sections
++open import foundation.universe-levels
++
++open import lists.sequences
++
++open import set-theory.cantor-space
++```
++
++</details>
++
++## Idea
++
++The [Cantor space](set-theory.cantor-space.md) `C ≐ (ℕ → bool)` is
++[equivalent](foundation-core.equivalences.md) to its
++[coproduct](foundation.coproduct-types.md) with itself, `C ≃ C + C`: a binary
++sequence is sent to its tail, placed in the left or right summand according to
++whether its head is `false` or `true`. This is Lemma 4.3 of {{#cite Shu17}}, and
++it is the property of the Cantor space that is used to construct an
++[idempotent map](foundation.idempotent-maps.md) that does not split, see
++[`foundation.idempotent-maps-that-do-not-split`](foundation.idempotent-maps-that-do-not-split.md).
++
++## Definitions
++
++### Prepending a boolean to a binary sequence
++
++```agda
++cons-cantor-space : bool → cantor-space → cantor-space
++cons-cantor-space b c zero-ℕ = b
++cons-cantor-space b c (succ-ℕ n) = c n
++
++htpy-cons-head-tail-cantor-space :
++  (c : cantor-space) →
++  cons-cantor-space (c zero-ℕ) (tail-sequence c) ~ c
++htpy-cons-head-tail-cantor-space c zero-ℕ = refl
++htpy-cons-head-tail-cantor-space c (succ-ℕ n) = refl
++
++eq-cons-head-tail-cantor-space :
++  (c : cantor-space) → cons-cantor-space (c zero-ℕ) (tail-sequence c) ＝ c
++eq-cons-head-tail-cantor-space c =
++  eq-htpy (htpy-cons-head-tail-cantor-space c)
++```
++
++### The maps of the decomposition
++
++```agda
++summand-cantor-space : bool → cantor-space → cantor-space + cantor-space
++summand-cantor-space false c = inl c
++summand-cantor-space true c = inr c
++
++map-coproduct-decomposition-cantor-space :
++  cantor-space → cantor-space + cantor-space
++map-coproduct-decomposition-cantor-space c =
++  summand-cantor-space (c zero-ℕ) (tail-sequence c)
++
++map-inv-coproduct-decomposition-cantor-space :
++  cantor-space + cantor-space → cantor-space
++map-inv-coproduct-decomposition-cantor-space (inl c) = cons-cantor-space false c
++map-inv-coproduct-decomposition-cantor-space (inr c) = cons-cantor-space true c
++```
++
++## Properties
++
++### The decomposition maps are mutually inverse
++
++```agda
++compute-map-inv-summand-cantor-space :
++  (b : bool) (c : cantor-space) →
++  map-inv-coproduct-decomposition-cantor-space (summand-cantor-space b c) ＝
++  cons-cantor-space b c
++compute-map-inv-summand-cantor-space false c = refl
++compute-map-inv-summand-cantor-space true c = refl
++
++is-section-map-inv-coproduct-decomposition-cantor-space :
++  is-section
++    ( map-coproduct-decomposition-cantor-space)
++    ( map-inv-coproduct-decomposition-cantor-space)
++is-section-map-inv-coproduct-decomposition-cantor-space (inl c) = refl
++is-section-map-inv-coproduct-decomposition-cantor-space (inr c) = refl
++
++is-retraction-map-inv-coproduct-decomposition-cantor-space :
++  is-retraction
++    ( map-coproduct-decomposition-cantor-space)
++    ( map-inv-coproduct-decomposition-cantor-space)
++is-retraction-map-inv-coproduct-decomposition-cantor-space c =
++  ( compute-map-inv-summand-cantor-space (c zero-ℕ) (tail-sequence c)) ∙
++  ( eq-cons-head-tail-cantor-space c)
++
++is-equiv-map-coproduct-decomposition-cantor-space :
++  is-equiv map-coproduct-decomposition-cantor-space
++is-equiv-map-coproduct-decomposition-cantor-space =
++  is-equiv-is-invertible
++    ( map-inv-coproduct-decomposition-cantor-space)
++    ( is-section-map-inv-coproduct-decomposition-cantor-space)
++    ( is-retraction-map-inv-coproduct-decomposition-cantor-space)
++```
++
++### The Cantor space is equivalent to its coproduct with itself
++
++```agda
++equiv-coproduct-decomposition-cantor-space :
++  cantor-space ≃ (cantor-space + cantor-space)
++pr1 equiv-coproduct-decomposition-cantor-space =
++  map-coproduct-decomposition-cantor-space
++pr2 equiv-coproduct-decomposition-cantor-space =
++  is-equiv-map-coproduct-decomposition-cantor-space
++
++equiv-fold-cantor-space : (cantor-space + cantor-space) ≃ cantor-space
++equiv-fold-cantor-space = inv-equiv equiv-coproduct-decomposition-cantor-space
++```
++
++### The Cantor space is inhabited
++
++```agda
++point-cantor-space : cantor-space
++point-cantor-space _ = false
++```
++
++## References
++
++{{#bibliography}}
