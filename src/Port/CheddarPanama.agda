@@ -93,21 +93,21 @@ Fano = Fin 7
 OnLine : Fano → Type
 OnLine x = ((x ≡ 3f) ⊎ (x ≡ 5f)) ⊎ (x ≡ 6f)
 
-3≢≡5 : (3f ≡ 5f) → ⊥
-3≢≡5 p = snotz (sym (cong (_∸ 4) (cong fst p)))
+3≢5 : (3f ≡ 5f) → ⊥
+3≢5 p = snotz (sym (cong (_∸ 4) (cong fst p)))
 
-3≢≡6 : (3f ≡ 6f) → ⊥
-3≢≡6 p = snotz (sym (cong (_∸ 5) (cong fst p)))
+3≢6 : (3f ≡ 6f) → ⊥
+3≢6 p = snotz (sym (cong (_∸ 5) (cong fst p)))
 
-5≢≡6 : (5f ≡ 6f) → ⊥
-5≢≡6 p = snotz (sym (cong (_∸ 5) (cong fst p)))
+5≢6 : (5f ≡ 6f) → ⊥
+5≢6 p = snotz (sym (cong (_∸ 5) (cong fst p)))
 
 isPropOnLine : ∀ x → isProp (OnLine x)
 isPropOnLine x =
-  isProp⊎ (isProp⊎ (isSetFin _ _) (isSetFin _ _) (λ e f → 3≢≡5 (sym e ∙ f)))
+  isProp⊎ (isProp⊎ (isSetFin _ _) (isSetFin _ _) (λ e f → 3≢5 (sym e ∙ f)))
           (isSetFin _ _)
-          λ { (inl e) f → 3≢≡6 (sym e ∙ f)
-            ; (inr e) f → 5≢≡6 (sym e ∙ f) }
+          λ { (inl e) f → 3≢6 (sym e ∙ f)
+            ; (inr e) f → 5≢6 (sym e ∙ f) }
 
 decOnLine : ∀ x → Dec (OnLine x)
 decOnLine x with discreteFin x 3f
