@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  AGDA_VERSION: "2.8.0.2"
+  CUBICAL_VERSION: "v0.9"
+
+jobs:
+  agda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Agda ${{ env.AGDA_VERSION }} (prebuilt release binary)
+        run: |
+          mkdir -p "$HOME/agda-bin"
+          curl -fsSL -o /tmp/agda.tar.xz \
+            "https://github.com/agda/agda/releases/download/v${AGDA_VERSION}/Agda-v${AGDA_VERSION}-linux.tar.xz"
+          tar -xJf /tmp/agda.tar.xz -C "$HOME/agda-bin"
+          chmod +x "$HOME/agda-bin/agda"
+          echo "AGDA_BIN=$HOME/agda-bin/agda" >> "$GITHUB_ENV"
+          "$HOME/agda-bin/agda" --version
+
+      - name: Cache cubical (sources + _build interfaces) and ~/.agda
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/cubical-0.9
+            ~/.agda
+          key: agda-${{ env.AGDA_VERSION }}-cubical-${{ env.CUBICAL_VERSION }}-v1
+
+      - name: Fetch agda/cubical ${{ env.CUBICAL_VERSION }}
+        run: |
+          if [ ! -f "$HOME/cubical-0.9/cubical.agda-lib" ]; then
+            git clone --depth 1 --branch "$CUBICAL_VERSION" https://github.com/agda/cubical "$HOME/cubical-0.9"
+          fi
+          git -C "$HOME/cubical-0.9" log -1 --format='cubical commit %H' 2>/dev/null || true
+
+      - name: Register cubical with Agda
+        run: |
+          mkdir -p "$HOME/.agda"
+          echo "$HOME/cubical-0.9/cubical.agda-lib" > "$HOME/.agda/libraries"
+          echo "AGDA_DIR=$HOME/.agda" >> "$GITHUB_ENV"
+
+      - name: Verify SHA256SUMS
+        run: sha256sum -c SHA256SUMS
+
+      - name: Forbidden-construct scan (src/Port)
+        run: |
+          bash ci/check-forbidden.sh src/Port
+          # the scanner itself must catch the known-bad controls
+          if bash ci/check-forbidden.sh src/NegControls; then
+            echo "scanner failed to flag src/NegControls"; exit 1
+          fi
+
+      - name: Typecheck src/Everything.agda
+        run: |
+          start=$(date +%s)
+          bash build_all.sh
+          echo "typecheck took $(( $(date +%s) - start ))s"
+
+      - name: Negative controls must be rejected
+        run: |
+          bash run-negcontrols.sh
+          bash run-negcontrols-n6.sh
+          bash ci/check-neg-logs.sh
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agda-logs
+          path: logs/
+          if-no-files-found: ignore

@@ -1,5 +1,7 @@
 # shulman-cubical-port — Shulman's idempotents, three results in Cubical Agda
 
+[![CI](https://github.com/HeywoodGeblomi/shulman-cubical-port/actions/workflows/ci.yml/badge.svg)](https://github.com/HeywoodGeblomi/shulman-cubical-port/actions/workflows/ci.yml)
+
 Source: M. Shulman, *Idempotents in intensional type theory*, LMCS 12(3:9) 2016,
 arXiv:1507.03634. Code was copied from the earlier local port in /workspace/shulman-agda, with
 attribution in each file header. This folder is self-contained and depends only on cubical-0.9.
