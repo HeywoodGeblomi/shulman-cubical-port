@@ -1,9 +1,9 @@
-# shulman-cubical-port — Shulman's idempotents, three results in Cubical Agda (local only)
+# shulman-cubical-port — Shulman's idempotents, three results in Cubical Agda
 
 Source: M. Shulman, *Idempotents in intensional type theory*, LMCS 12(3:9) 2016,
 arXiv:1507.03634. Code was copied from the earlier local port in /workspace/shulman-agda, with
 attribution in each file header. This folder is self-contained and depends only on cubical-0.9.
-Nothing here has been pushed, published or submitted.
+This repository is public: https://github.com/HeywoodGeblomi/shulman-cubical-port
 
 ## Status
 | Target | Paper | Where | Status |
@@ -91,3 +91,9 @@ Nothing here has been pushed, published or submitted.
 * `./build_all.sh` typechecks `src/Everything.agda` and exits nonzero on failure.
 * `./run-negcontrols.sh` exits nonzero if any control is accepted.
 * `sha256sum -c SHA256SUMS` verifies all source, script and doc files. Build output is not covered.
+
+## See also
+* [SETUP.md](SETUP.md): toolchain, build and negative-control commands, credits.
+* [RELATED.md](RELATED.md): existing formalizations and how our modules correspond.
+* [LICENSE](LICENSE): MIT.
+* [CITATION.cff](CITATION.cff): how to cite this port and the paper.
