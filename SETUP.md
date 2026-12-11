@@ -16,18 +16,24 @@ into `/var/tmp`, and `logs/` held build logs.
 The library `shulman-cubical-port.agda-lib` depends on `cubical-0.9`, so Agda has
 to be able to find that library by name.
 
-## Hard-coded paths in the scripts
-`build_all.sh`, `run-negcontrols.sh` and `run-negcontrols-n6.sh` are unchanged
-from the local verified copy (their SHA256SUMS entries still apply). They
-hard-code this layout:
+## Paths used by the scripts
+`build_all.sh`, `run-negcontrols.sh` and `run-negcontrols-n6.sh` read three
+environment variables. The defaults are the original local layout, so existing
+local use is unchanged:
 
 ```
-/var/tmp/shulman-cubical-port-build/tools/agda          # Agda 2.8.0.2 binary
-/var/tmp/shulman-cubical-port-build/tools/cubical-0.9/  # cubical v0.9 sources
-/var/tmp/shulman-cubical-port-build/agda-dir/libraries  # AGDA_DIR registry
+SHULMAN_BUILD=/var/tmp/shulman-cubical-port-build
+AGDA_BIN=$SHULMAN_BUILD/tools/agda                 # Agda 2.8.0.2 binary
+AGDA_DIR=$SHULMAN_BUILD/agda-dir                   # registry dir holding the `libraries` file
+# cubical v0.9 is expected at $SHULMAN_BUILD/tools/cubical-0.9/ in the default layout
 ```
 
-To use the scripts as they are, recreate that layout:
+CI (`.github/workflows/ci.yml`) sets `AGDA_BIN` and `AGDA_DIR` instead (see
+`ci/`: `check-forbidden.sh` scans `src/Port` for postulates, TERMINATING pragmas and
+holes outside comments; `check-neg-logs.sh` checks each negative control was rejected
+for the expected reason).
+
+To use the defaults, recreate that layout (or export `AGDA_BIN` and `AGDA_DIR` to point elsewhere):
 
 ```sh
 B=/var/tmp/shulman-cubical-port-build
