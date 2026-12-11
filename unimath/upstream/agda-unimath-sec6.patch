@@ -1,0 +1,543 @@
+diff --git a/src/foundation.lagda.md b/src/foundation.lagda.md
+index 73128bd..3aab7b3 100644
+--- a/src/foundation.lagda.md
++++ b/src/foundation.lagda.md
+@@ -470,6 +470,7 @@ open import foundation.spans-families-of-types public
+ open import foundation.spans-of-spans public
+ open import foundation.split-idempotent-maps public
+ open import foundation.split-surjective-maps public
++open import foundation.splittings-of-quasicoherently-idempotent-maps public
+ open import foundation.standard-apartness-relations public
+ open import foundation.standard-pullbacks public
+ open import foundation.standard-ternary-pullbacks public
+diff --git a/src/foundation/sequential-limits.lagda.md b/src/foundation/sequential-limits.lagda.md
+index 1743b65..b415762 100644
+--- a/src/foundation/sequential-limits.lagda.md
++++ b/src/foundation/sequential-limits.lagda.md
+@@ -223,6 +223,40 @@ module _
+     map-inv-equiv (extensionality-standard-sequential-limit s t)
+ ```
+ 
++### The action on identifications of the projections out of the standard sequential limit
++
++The `n`-th component of the identification obtained from an element of
++`Eq-standard-sequential-limit s t` is the `n`-th component of its homotopy.
++
++```agda
++module _
++  {l : Level} (A : inverse-sequential-diagram l)
++  where
++
++  compute-ap-sequence-eq-standard-sequential-limit :
++    {s t : standard-sequential-limit A} (p : s ＝ t) (n : ℕ) →
++    ap (λ u → sequence-standard-sequential-limit A u n) p ＝
++    pr1 (Eq-eq-standard-sequential-limit A s t p) n
++  compute-ap-sequence-eq-standard-sequential-limit refl n = refl
++
++  compute-ap-sequence-eq-Eq-standard-sequential-limit :
++    (s t : standard-sequential-limit A)
++    (E : Eq-standard-sequential-limit A s t) (n : ℕ) →
++    ap
++      ( λ u → sequence-standard-sequential-limit A u n)
++      ( eq-Eq-standard-sequential-limit A s t E) ＝
++    pr1 E n
++  compute-ap-sequence-eq-Eq-standard-sequential-limit s t E n =
++    ( compute-ap-sequence-eq-standard-sequential-limit
++      ( eq-Eq-standard-sequential-limit A s t E)
++      ( n)) ∙
++    ( ap
++      ( λ F → pr1 F n)
++      ( is-section-map-inv-equiv
++        ( extensionality-standard-sequential-limit A s t)
++        ( E)))
++```
++
+ ### The standard sequential limit satisfies the universal property of a sequential limit
+ 
+ ```agda
+diff --git a/src/foundation/split-idempotent-maps.lagda.md b/src/foundation/split-idempotent-maps.lagda.md
+index ae10bca..76ff105 100644
+--- a/src/foundation/split-idempotent-maps.lagda.md
++++ b/src/foundation/split-idempotent-maps.lagda.md
+@@ -1037,6 +1037,27 @@ Now it only remains to put it all together.
+           htpy-coherence-compute-retraction-splitting-type-is-quasicoherently-idempotent
+             ( x))
+ 
++    compute-ap-inclusion-compute-retraction-splitting-type-is-quasicoherently-idempotent :
++      (x : splitting-type-is-quasicoherently-idempotent) →
++      ap
++        ( inclusion-splitting-type-is-quasicoherently-idempotent)
++        ( compute-retraction-splitting-type-is-quasicoherently-idempotent x) ＝
++      htpy-sequence-compute-retraction-splitting-type-is-quasicoherently-idempotent
++        ( x)
++        ( 0)
++    compute-ap-inclusion-compute-retraction-splitting-type-is-quasicoherently-idempotent
++      x =
++      compute-ap-sequence-eq-Eq-standard-sequential-limit
++        ( inverse-sequential-diagram-splitting-type-is-quasicoherently-idempotent)
++        ( map-retraction-splitting-type-is-quasicoherently-idempotent
++          ( inclusion-splitting-type-is-quasicoherently-idempotent x))
++        ( shift-retraction-splitting-type-is-quasicoherently-idempotent x)
++        ( htpy-sequence-compute-retraction-splitting-type-is-quasicoherently-idempotent
++            ( x) ,
++          htpy-coherence-compute-retraction-splitting-type-is-quasicoherently-idempotent
++            ( x))
++        ( 0)
++
+   is-retraction-map-retraction-splitting-type-is-quasicoherently-idempotent :
+     is-retraction
+       ( inclusion-splitting-type-is-quasicoherently-idempotent)
+@@ -1045,6 +1066,39 @@ Now it only remains to put it all together.
+     compute-retraction-splitting-type-is-quasicoherently-idempotent ∙h
+     compute-shift-retraction-splitting-type-is-quasicoherently-idempotent
+ 
++  compute-ap-inclusion-is-retraction-map-retraction-splitting-type-is-quasicoherently-idempotent :
++    (x : splitting-type-is-quasicoherently-idempotent) →
++    ap
++      ( inclusion-splitting-type-is-quasicoherently-idempotent)
++      ( is-retraction-map-retraction-splitting-type-is-quasicoherently-idempotent
++        ( x)) ＝
++    ( htpy-sequence-compute-retraction-splitting-type-is-quasicoherently-idempotent
++      ( x)
++      ( 0)) ∙
++    ( htpy-sequence-shift-retraction-splitting-type-is-quasicoherently-idempotent
++      ( x)
++      ( 0))
++  compute-ap-inclusion-is-retraction-map-retraction-splitting-type-is-quasicoherently-idempotent
++    x =
++    ( ap-concat
++      ( inclusion-splitting-type-is-quasicoherently-idempotent)
++      ( compute-retraction-splitting-type-is-quasicoherently-idempotent x)
++      ( compute-shift-retraction-splitting-type-is-quasicoherently-idempotent
++        ( x))) ∙
++    ( ap-binary
++      ( _∙_)
++      ( compute-ap-inclusion-compute-retraction-splitting-type-is-quasicoherently-idempotent
++        ( x))
++      ( compute-ap-sequence-eq-Eq-standard-sequential-limit
++        ( inverse-sequential-diagram-splitting-type-is-quasicoherently-idempotent)
++        ( shift-retraction-splitting-type-is-quasicoherently-idempotent x)
++        ( x)
++        ( htpy-sequence-shift-retraction-splitting-type-is-quasicoherently-idempotent
++            ( x) ,
++          htpy-coherence-shift-retraction-splitting-type-is-quasicoherently-idempotent
++            ( x))
++        ( 0)))
++
+   retraction-splitting-type-is-quasicoherently-idempotent :
+     retraction (inclusion-splitting-type-is-quasicoherently-idempotent)
+   retraction-splitting-type-is-quasicoherently-idempotent =
+diff --git a/src/foundation/splittings-of-quasicoherently-idempotent-maps.lagda.md b/src/foundation/splittings-of-quasicoherently-idempotent-maps.lagda.md
+new file mode 100644
+index 0000000..f634b86
+--- /dev/null
++++ b/src/foundation/splittings-of-quasicoherently-idempotent-maps.lagda.md
+@@ -0,0 +1,336 @@
++# Splittings of quasicoherently idempotent maps
++
++```agda
++module foundation.splittings-of-quasicoherently-idempotent-maps where
++```
++
++<details><summary>Imports</summary>
++
++```agda
++open import foundation.action-on-identifications-functions
++open import foundation.dependent-pair-types
++open import foundation.equivalences
++open import foundation.homotopies
++open import foundation.homotopy-algebra
++open import foundation.idempotent-maps
++open import foundation.identity-types
++open import foundation.quasicoherently-idempotent-maps
++open import foundation.retracts-of-types
++open import foundation.split-idempotent-maps
++open import foundation.universe-levels
++open import foundation.whiskering-homotopies-composition
++
++open import foundation-core.coherently-invertible-maps
++open import foundation-core.function-types
++open import foundation-core.invertible-maps
++open import foundation-core.retractions
++```
++
++</details>
++
++## Idea
++
++Every [retract](foundation.retracts-of-types.md) `(B , i , r , H)` of a type `A`
++induces a
++[quasicoherently idempotent map](foundation.quasicoherently-idempotent-maps.md)
++`i ∘ r` on `A`, and every quasicoherently idempotent map on `A`
++[splits](foundation.split-idempotent-maps.md), giving a retract of `A`. In
++{{#cite Shu17}}, these constructions are called `uli` and `split`. Theorem 6.2
++of {{#cite Shu17}} states that `split ∘ uli ＝ id`, i.e., that the type of
++retracts of `A` is a retract of the type of quasicoherently idempotent maps on
++`A`. We formalize this, as well as Theorem 7.1 of {{#cite Shu17}}: splitting a
++quasicoherently idempotent map `(f , I , J)` and then taking the induced
++idempotence witness of Lemma 3.3 gives back `I`.
++
++**Remark on the proof of Theorem 6.2.** Given the retract `R ≐ (B , i , r , H)`
++and its splitting `S ≐ (B' , i' , r' , H')`, we construct an
++[equivalence](foundation-core.equivalences.md) `g ≐ r' ∘ i : B ≃ B'` with
++inverse `h ≐ r ∘ i'`, homotopies `i ~ i' ∘ g` and `r ~ h ∘ r'`, and a coherence.
++Lemma 6.3 of {{#cite Shu17}} allows the homotopy `h ∘ g ~ id` of the equivalence
++to be chosen freely; choosing it so that the coherence holds by construction,
++and making the equivalence coherently invertible with this homotopy fixed, the
++coherence is immediate. In particular, unlike the proof in {{#cite Shu17}}, this
++proof does not need to compute the retracting homotopy `H'` of the splitting.
++
++## Definitions
++
++### The quasicoherently idempotent map induced by a retract
++
++This is Lemma 3.6 of {{#cite Shu17}}, the map `uli`.
++
++```agda
++module _
++  {l1 l2 : Level} {A : UU l1}
++  where
++
++  quasicoherently-idempotent-map-retracts :
++    retracts l2 A → quasicoherently-idempotent-map A
++  pr1 (quasicoherently-idempotent-map-retracts R) =
++    inclusion-retracts R ∘ map-retraction-retracts R
++  pr2 (quasicoherently-idempotent-map-retracts R) =
++    is-quasicoherently-idempotent-inclusion-retraction
++      ( inclusion-retracts R)
++      ( map-retraction-retracts R)
++      ( is-retraction-map-retraction-retracts R)
++```
++
++### The retract given by splitting a quasicoherently idempotent map
++
++This is Theorem 5.3 of {{#cite Shu17}}, the map `split`.
++
++```agda
++module _
++  {l : Level} {A : UU l}
++  where
++
++  retracts-quasicoherently-idempotent-map :
++    quasicoherently-idempotent-map A → retracts l A
++  retracts-quasicoherently-idempotent-map =
++    splitting-quasicoherently-idempotent-map
++```
++
++## Properties
++
++### The retracting homotopy of a coherently invertible map obtained from an invertible map
++
++Given an invertible map `(f , g , G , H)`, the equivalence obtained by first
++making it coherently invertible has `H` as its retracting homotopy.
++
++```agda
++module _
++  {l1 l2 : Level} {X : UU l1} {Y : UU l2} {f : X → Y}
++  (K : is-invertible f)
++  where
++
++  equiv-is-coherently-invertible-is-invertible : X ≃ Y
++  pr1 equiv-is-coherently-invertible-is-invertible = f
++  pr2 equiv-is-coherently-invertible-is-invertible =
++    is-equiv-is-coherently-invertible (is-coherently-invertible-is-invertible K)
++
++  compute-is-retraction-map-inv-equiv-is-coherently-invertible-is-invertible :
++    is-retraction-map-inv-equiv equiv-is-coherently-invertible-is-invertible ~
++    is-retraction-map-inv-is-invertible K
++  compute-is-retraction-map-inv-equiv-is-coherently-invertible-is-invertible
++    x =
++    ( ap
++      ( λ q →
++        ( inv (H (g (f x))) ∙ ap g q) ∙ H x)
++      ( coh-is-coherently-invertible-is-invertible K x)) ∙
++    ( ap
++      ( λ q → (inv (H (g (f x))) ∙ q) ∙ H x)
++      ( inv (ap-comp g f (H x)) ∙ inv (coh-htpy-id H x))) ∙
++    ( ap (_∙ H x) (left-inv (H (g (f x))))) ∙
++    ( left-unit)
++    where
++    g : Y → X
++    g = map-inv-is-invertible K
++    H : g ∘ f ~ id
++    H = is-retraction-map-inv-is-invertible K
++```
++
++### Splitting is a retraction of the induced quasicoherently idempotent map
++
++This is Theorem 6.2 of {{#cite Shu17}}.
++
++```agda
++module _
++  {l : Level} {A : UU l} (R : retracts l A)
++  where
++
++  splitting-retracts : retracts l A
++  splitting-retracts =
++    retracts-quasicoherently-idempotent-map
++      ( quasicoherently-idempotent-map-retracts R)
++
++  map-equiv-splitting-retracts :
++    type-retracts R → type-retracts splitting-retracts
++  map-equiv-splitting-retracts =
++    map-retraction-retracts splitting-retracts ∘ inclusion-retracts R
++
++  map-inv-equiv-splitting-retracts :
++    type-retracts splitting-retracts → type-retracts R
++  map-inv-equiv-splitting-retracts =
++    map-retraction-retracts R ∘ inclusion-retracts splitting-retracts
++
++  is-section-map-inv-equiv-splitting-retracts :
++    map-equiv-splitting-retracts ∘ map-inv-equiv-splitting-retracts ~ id
++  is-section-map-inv-equiv-splitting-retracts z =
++    ( is-retraction-map-retraction-retracts splitting-retracts
++      ( map-retraction-retracts splitting-retracts
++        ( inclusion-retracts splitting-retracts z))) ∙
++    ( is-retraction-map-retraction-retracts splitting-retracts z)
++
++  htpy-inclusion-splitting-retracts :
++    inclusion-retracts R ~
++    inclusion-retracts splitting-retracts ∘ map-equiv-splitting-retracts
++  htpy-inclusion-splitting-retracts b =
++    inv (ap (inclusion-retracts R) (is-retraction-map-retraction-retracts R b))
++
++  htpy-map-retraction-splitting-retracts :
++    map-retraction-retracts R ~
++    ( map-inv-equiv-splitting-retracts ∘
++      map-retraction-retracts splitting-retracts)
++  htpy-map-retraction-splitting-retracts x =
++    inv
++      ( is-retraction-map-retraction-retracts R (map-retraction-retracts R x))
++
++  htpy-comp-inclusion-retraction-splitting-retracts :
++    (b : type-retracts R) →
++    map-retraction-retracts R (inclusion-retracts R b) ＝
++    map-inv-equiv-splitting-retracts (map-equiv-splitting-retracts b)
++  htpy-comp-inclusion-retraction-splitting-retracts b =
++    ( horizontal-concat-htpy
++      ( htpy-map-retraction-splitting-retracts)
++      ( htpy-inclusion-splitting-retracts)
++      ( b)) ∙
++    ( ap
++      ( map-inv-equiv-splitting-retracts)
++      ( is-retraction-map-retraction-retracts splitting-retracts
++        ( map-equiv-splitting-retracts b)))
++
++  is-retraction-map-inv-equiv-splitting-retracts :
++    map-inv-equiv-splitting-retracts ∘ map-equiv-splitting-retracts ~ id
++  is-retraction-map-inv-equiv-splitting-retracts b =
++    ( inv (htpy-comp-inclusion-retraction-splitting-retracts b)) ∙
++    ( is-retraction-map-retraction-retracts R b)
++
++  is-invertible-map-equiv-splitting-retracts :
++    is-invertible map-equiv-splitting-retracts
++  is-invertible-map-equiv-splitting-retracts =
++    ( map-inv-equiv-splitting-retracts ,
++      is-section-map-inv-equiv-splitting-retracts ,
++      is-retraction-map-inv-equiv-splitting-retracts)
++
++  equiv-splitting-retracts : type-retracts R ≃ type-retracts splitting-retracts
++  equiv-splitting-retracts =
++    equiv-is-coherently-invertible-is-invertible
++      ( is-invertible-map-equiv-splitting-retracts)
++
++  coherence-htpy-retract-splitting-retracts :
++    coherence-htpy-retract
++      ( retract-retracts R)
++      ( comp-retract
++        ( retract-retracts splitting-retracts)
++        ( retract-equiv equiv-splitting-retracts))
++      ( htpy-inclusion-splitting-retracts)
++      ( htpy-map-retraction-splitting-retracts)
++  coherence-htpy-retract-splitting-retracts b =
++    inv
++      ( ( ap
++          ( λ q →
++            horizontal-concat-htpy
++              ( htpy-map-retraction-splitting-retracts)
++              ( htpy-inclusion-splitting-retracts)
++              ( b) ∙
++            ( ap
++              ( map-inv-equiv-splitting-retracts)
++              ( is-retraction-map-retraction-retracts splitting-retracts
++                ( map-equiv-splitting-retracts b)) ∙
++              q))
++          ( compute-is-retraction-map-inv-equiv-is-coherently-invertible-is-invertible
++            ( is-invertible-map-equiv-splitting-retracts)
++            ( b))) ∙
++        ( inv
++          ( assoc
++            ( horizontal-concat-htpy
++              ( htpy-map-retraction-splitting-retracts)
++              ( htpy-inclusion-splitting-retracts)
++              ( b))
++            ( ap
++              ( map-inv-equiv-splitting-retracts)
++              ( is-retraction-map-retraction-retracts splitting-retracts
++                ( map-equiv-splitting-retracts b)))
++            ( is-retraction-map-inv-equiv-splitting-retracts b))) ∙
++        ( is-section-inv-concat
++          ( htpy-comp-inclusion-retraction-splitting-retracts b)
++          ( is-retraction-map-retraction-retracts R b)))
++
++  equiv-retracts-splitting-retracts :
++    equiv-retracts R splitting-retracts
++  equiv-retracts-splitting-retracts =
++    ( equiv-splitting-retracts ,
++      htpy-inclusion-splitting-retracts ,
++      htpy-map-retraction-splitting-retracts ,
++      coherence-htpy-retract-splitting-retracts)
++
++  eq-splitting-retracts : splitting-retracts ＝ R
++  eq-splitting-retracts =
++    inv
++      ( eq-equiv-retracts R splitting-retracts
++        ( equiv-retracts-splitting-retracts))
++
++module _
++  {l : Level} {A : UU l}
++  where
++
++  is-retraction-retracts-quasicoherently-idempotent-map :
++    is-retraction
++      ( quasicoherently-idempotent-map-retracts {l2 = l} {A = A})
++      ( retracts-quasicoherently-idempotent-map)
++  is-retraction-retracts-quasicoherently-idempotent-map =
++    eq-splitting-retracts
++
++  retraction-quasicoherently-idempotent-map-retracts :
++    retraction (quasicoherently-idempotent-map-retracts {l2 = l} {A = A})
++  retraction-quasicoherently-idempotent-map-retracts =
++    ( retracts-quasicoherently-idempotent-map ,
++      is-retraction-retracts-quasicoherently-idempotent-map)
++
++  retract-quasicoherently-idempotent-map-retracts :
++    retracts l A retract-of quasicoherently-idempotent-map A
++  retract-quasicoherently-idempotent-map-retracts =
++    ( quasicoherently-idempotent-map-retracts ,
++      retraction-quasicoherently-idempotent-map-retracts)
++```
++
++Since the type of [split idempotent maps](foundation.split-idempotent-maps.md)
++on `A` is equivalent to the type of retracts of `A`, it follows that split
++idempotent maps are a retract of quasicoherently idempotent maps.
++
++```agda
++module _
++  {l : Level} {A : UU l}
++  where
++
++  retract-quasicoherently-idempotent-map-split-idempotent-map :
++    split-idempotent-map l A retract-of quasicoherently-idempotent-map A
++  retract-quasicoherently-idempotent-map-split-idempotent-map =
++    comp-retract
++      ( retract-quasicoherently-idempotent-map-retracts)
++      ( retract-equiv compute-split-idempotent-map)
++```
++
++### Splitting preserves the idempotence witness
++
++This is Theorem 7.1 of {{#cite Shu17}}: if we split a quasicoherently idempotent
++map `(f , I , J)` and then consider the idempotence witness induced by the
++splitting as in Lemma 3.3, we get back `I`.
++
++```agda
++module _
++  {l : Level} {A : UU l} {f : A → A} (H : is-quasicoherently-idempotent f)
++  where
++
++  compute-is-idempotent-is-split-idempotent-is-quasicoherently-idempotent :
++    is-idempotent-is-split-idempotent
++      ( is-split-idempotent-is-quasicoherently-idempotent H) ~
++    is-idempotent-is-quasicoherently-idempotent H
++  compute-is-idempotent-is-split-idempotent-is-quasicoherently-idempotent x =
++    ( right-unit) ∙
++    ( compute-ap-inclusion-is-retraction-map-retraction-splitting-type-is-quasicoherently-idempotent
++      ( H)
++      ( map-retraction-splitting-type-is-quasicoherently-idempotent H x)) ∙
++    ( ap (_∙ (I (f x) ∙ inv (inv (I x)))) (ap-inv f (I x))) ∙
++    ( ap
++      ( λ p → inv p ∙ (I (f x) ∙ inv (inv (I x))))
++      ( coh-is-quasicoherently-idempotent H x)) ∙
++    ( ap (λ p → inv (I (f x)) ∙ (I (f x) ∙ p)) (inv-inv (I x))) ∙
++    ( is-retraction-inv-concat (I (f x)) (I x))
++    where
++    I : is-idempotent f
++    I = is-idempotent-is-quasicoherently-idempotent H
++```
++
++## References
++
++{{#bibliography}}
+diff --git a/src/literature/idempotents-in-intensional-type-theory.lagda.md b/src/literature/idempotents-in-intensional-type-theory.lagda.md
+index f126512..4751098 100644
+--- a/src/literature/idempotents-in-intensional-type-theory.lagda.md
++++ b/src/literature/idempotents-in-intensional-type-theory.lagda.md
+@@ -385,8 +385,29 @@ In this section it is shown, assuming the univalence axiom, that the type of
+ splittings of a pre-idempotent map is a retract of the type of extensions to
+ quasi-idempotence.
+ 
+-> This section remains to be formalized.
+-> [#1103](https://github.com/UniMath/agda-unimath/issues/1103)
++The maps `split` and `uli`.
++
++```agda
++open import foundation.splittings-of-quasicoherently-idempotent-maps using
++  ( retracts-quasicoherently-idempotent-map -- "split"
++  ; quasicoherently-idempotent-map-retracts -- "uli"
++  )
++```
++
++**Theorem 6.2.** `split` and `uli` exhibit $\operatorname{Retr}(X)$ as a retract
++of $\operatorname{QIdem}(X)$.
++
++The formalization does not follow the computation in the article. Instead, it
++uses that the homotopy `h ∘ g ~ id` in Lemma 6.3 may be chosen freely, so that
++the coherence of Lemma 6.3 holds by construction.
++
++```agda
++open import foundation.splittings-of-quasicoherently-idempotent-maps using
++  ( is-retraction-retracts-quasicoherently-idempotent-map
++  ; retract-quasicoherently-idempotent-map-retracts
++  ; retract-quasicoherently-idempotent-map-split-idempotent-map
++  )
++```
+ 
+ **Lemma 6.3.** Characterization of the identity types of retract formation.
+ 
+@@ -397,12 +418,34 @@ open import foundation.retracts-of-types using
+   )
+ ```
+ 
++**Corollary 6.4.** For any $f : X → X$, the type $\operatorname{Split}(X, f)$ is
++a retract of $\operatorname{QIdem}(X, f)$.
++
++> This corollary remains to be formalized.
++> [#1103](https://github.com/UniMath/agda-unimath/issues/1103)
++
++**Corollary 6.5.** For any $(f, I)$, the type $\operatorname{Split}(X, f, I)$ is
++a retract of $\operatorname{QIdem}(X, f, I)$.
++
++> This corollary remains to be formalized.
++> [#1103](https://github.com/UniMath/agda-unimath/issues/1103)
++
+ ## 7 Splitting is not an equivalence
+ 
+ In this section, it is argued that there may be more quasi-idempotence witnesses
+ than splittings of a map.
+ 
+-> This section remains to be formalized.
++**Theorem 7.1.** Assuming function extensionality, given a quasi-idempotent
++$(f, I, J)$, the witness of pre-idempotence induced from splitting it as in
++Theorem 5.3 is equal to $I$.
++
++```agda
++open import foundation.splittings-of-quasicoherently-idempotent-maps using
++  ( compute-is-idempotent-is-split-idempotent-is-quasicoherently-idempotent
++  )
++```
++
++> The remainder of this section remains to be formalized.
+ > [#1103](https://github.com/UniMath/agda-unimath/issues/1103)
+ 
+ ## 8 The double classifying space of 2

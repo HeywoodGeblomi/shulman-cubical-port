@@ -1,4 +1,4 @@
-# Shulman §4 in agda-unimath style
+# Shulman §4 and Thm 6.2 / 7.1 in agda-unimath style
 
 This directory formalizes §4 of M. Shulman, *Idempotents in intensional type
 theory* (LMCS 12(3:9), 2016, arXiv:1507.03634) in the style of
@@ -29,9 +29,13 @@ AGDA_UNIMATH=/path/to/checkout ./build.sh         # or reuse a checkout at the p
    `--type-in-type`, holes and `TODO`s.
 2. It typechecks `src/shulman-section-4.lagda.md` (which imports everything)
    against the pinned agda-unimath.
-3. It applies `upstream/agda-unimath-sec4.patch` to a copy of the pinned
-   agda-unimath, checks that the patched files equal `src/`, and typechecks the
-   patched literature page and the `foundation` and `set-theory` index modules.
+3. It applies `upstream/agda-unimath-sec4.patch` and then
+   `upstream/agda-unimath-sec6.patch` to a copy of the pinned agda-unimath,
+   checks that the §4 files equal `src/`, scans the added lines for forbidden
+   constructs, and typechecks the edited `foundation.sequential-limits` and
+   `foundation.split-idempotent-maps`, the new
+   `foundation.splittings-of-quasicoherently-idempotent-maps`, the literature
+   page and the `foundation` and `set-theory` index modules.
 
 ## What is proved
 
@@ -90,6 +94,78 @@ not-all-idempotent-maps-split :                           -- (l : Level)
   space is raised to level `l` for this.
 * Paper convention for Lemma 4.3: `inl ↦` head `0`. Here `0` is `false`.
 
+## Thm 6.2 and Thm 7.1 (`upstream/agda-unimath-sec6.patch`)
+
+These need small additions to existing library files, so they live only in the
+upstream-shaped patch (applied on top of the §4 patch), not in `src/`.
+
+### Changes to existing files (additions only)
+
+* `foundation/sequential-limits`: new section with
+  `compute-ap-sequence-eq-standard-sequential-limit` (by path induction) and
+  `compute-ap-sequence-eq-Eq-standard-sequential-limit`: the `n`-th component
+  of `eq-Eq-standard-sequential-limit s t E` is `pr1 E n`.
+* `foundation/split-idempotent-maps`:
+  * inside the existing `abstract` block of
+    `compute-retraction-splitting-type-is-quasicoherently-idempotent`:
+    `compute-ap-inclusion-compute-retraction-splitting-type-is-quasicoherently-idempotent`;
+  * right after `is-retraction-map-retraction-splitting-type-is-quasicoherently-idempotent`:
+    `compute-ap-inclusion-is-retraction-map-retraction-splitting-type-is-quasicoherently-idempotent`,
+    i.e. `ap i' (H' x) ＝ ap f (α 0) ∙ (I (a 1) ∙ inv (α 0))` for `x = (a , α)`.
+  * No existing definition, statement or `abstract` boundary is changed.
+* `literature/idempotents-in-intensional-type-theory`: entries for `split`,
+  `uli`, Thm 6.2 and Thm 7.1; Cor 6.4/6.5 and the rest of §7 are marked as
+  remaining.
+* `foundation.lagda.md`: index entry for the new module.
+
+### New module `foundation.splittings-of-quasicoherently-idempotent-maps`
+
+```agda
+quasicoherently-idempotent-map-retracts :            -- uli (Lemma 3.6)
+  retracts l2 A → quasicoherently-idempotent-map A
+retracts-quasicoherently-idempotent-map :            -- split (Thm 5.3)
+  quasicoherently-idempotent-map A → retracts l A
+
+-- Thm 6.2, for A : UU l
+eq-splitting-retracts :
+  (R : retracts l A) →
+  retracts-quasicoherently-idempotent-map (quasicoherently-idempotent-map-retracts R) ＝ R
+is-retraction-retracts-quasicoherently-idempotent-map :
+  is-retraction quasicoherently-idempotent-map-retracts
+    retracts-quasicoherently-idempotent-map
+retract-quasicoherently-idempotent-map-retracts :
+  retracts l A retract-of quasicoherently-idempotent-map A
+retract-quasicoherently-idempotent-map-split-idempotent-map :
+  split-idempotent-map l A retract-of quasicoherently-idempotent-map A
+
+-- Thm 7.1, for H : is-quasicoherently-idempotent f
+compute-is-idempotent-is-split-idempotent-is-quasicoherently-idempotent :
+  is-idempotent-is-split-idempotent
+    (is-split-idempotent-is-quasicoherently-idempotent H) ~
+  is-idempotent-is-quasicoherently-idempotent H
+```
+
+Plus a general helper, `equiv-is-coherently-invertible-is-invertible` and
+`compute-is-retraction-map-inv-equiv-is-coherently-invertible-is-invertible`:
+for an invertible map `(f , g , G , H)`, the equivalence obtained via
+`is-coherently-invertible-is-invertible` has retracting homotopy `H`.
+
+### Deviation in the proof of Thm 6.2 (statement unchanged)
+
+The paper fixes the equivalence data `(g , h , η , ε)` from Lemma 3.4 and then
+checks the coherence (4) of Lemma 6.3 by the naturality calculation
+(6.1)/(6.2). The formalization takes `g ≐ r' ∘ i`, `h ≐ r ∘ i'`,
+`η ≐ H' ·r (r' ∘ i') ∙h H'`, `Q ≐ (i ·l H)⁻¹`, `P ≐ (H ·r r)⁻¹`, and *defines*
+`ε` so that (4) holds by construction. It then makes the equivalence coherently
+invertible keeping `ε` fixed (agda-unimath's Vogt's lemma adjusts `η`), so the
+retracting homotopy that `extensionality-retracts` sees is exactly `ε`. So the
+calculation (6.1)/(6.2), and the new computation lemmas, are not needed for
+Thm 6.2. They are used for Thm 7.1.
+
+A consequence: the identification `split (uli R) ＝ R` built here is not
+claimed to lie over the identity of `X → X`. That compatibility is what Cor 6.4
+and 6.5 (fiberwise versions) need, and they are not formalized.
+
 ## Relation to UniMath/agda-unimath#1103
 
 Issue #1103's overarching goal is the *positive* results of the paper, and it
@@ -97,4 +173,5 @@ says explicitly that it "does not aim to have [the negative results]
 formalized". §4 is a negative result. The literature page nevertheless has
 `-- TODO` blocks for Example 4.1, Lemma 4.3 and Theorem 4.6, which this fills.
 The one open checkbox of #1103, "split idempotents are a retract of
-quasiidempotents" (§6, Thm 6.2), is not done here.
+quasiidempotents" (§6, Thm 6.2), is done in `upstream/agda-unimath-sec6.patch`
+(see above).

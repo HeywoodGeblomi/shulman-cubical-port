@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Typecheck the agda-unimath-style formalization in unimath/src against the
-# pinned agda-unimath commit, then check the upstream-shaped patch.
+# pinned agda-unimath commit, then check the upstream-shaped patches:
+#   upstream/agda-unimath-sec4.patch  (Shulman §4, also mirrored in src/)
+#   upstream/agda-unimath-sec6.patch  (Shulman Thm 6.2 and Thm 7.1; applied on
+#                                      top of the §4 patch)
 #
 #   AGDA_BIN      Agda 2.8.0 executable           (default: agda)
 #   AGDA_UNIMATH  agda-unimath checkout to use    (default: fresh clone in $WORK)
@@ -31,6 +34,11 @@ if grep -nE 'postulate|TERMINATING|NON_TERMINATING|NO_POSITIVITY_CHECK|NO_UNIVER
      -r "$HERE/src"; then
   echo "forbidden construct found"; exit 1
 fi
+# ... and in the lines the upstream patches add.
+if grep -hE '^\+' "$HERE"/upstream/*.patch | grep -v '^+++' \
+     | grep -nE 'postulate|TERMINATING|NO_POSITIVITY_CHECK|NO_UNIVERSE_CHECK|--type-in-type|--allow-unsolved-metas|\{!|!\}|TODO'; then
+  echo "forbidden construct added by an upstream patch"; exit 1
+fi
 
 # 2. Typecheck our library against the pinned agda-unimath.
 export AGDA_DIR="$WORK/agda-dir"
@@ -44,6 +52,7 @@ printf '%s\n%s\n' "$AGDA_UNIMATH/agda-unimath.agda-lib" \
 UP="$WORK/upstream"
 rm -rf "$UP" && git clone -q "$AGDA_UNIMATH" "$UP"
 git -C "$UP" apply "$HERE/upstream/agda-unimath-sec4.patch"
+git -C "$UP" apply "$HERE/upstream/agda-unimath-sec6.patch"
 # Reuse interface files of the pinned checkout, if any (speeds up step 3).
 [ -d "$AGDA_UNIMATH/_build" ] && cp -a "$AGDA_UNIMATH/_build" "$UP/"
 for f in set-theory/coproduct-decomposition-cantor-space \
@@ -53,6 +62,9 @@ for f in set-theory/coproduct-decomposition-cantor-space \
     || { echo "patch and src differ: $f"; exit 1; }
 done
 (cd "$UP/src" && unset AGDA_DIR && \
+  "$AGDA_BIN" foundation/sequential-limits.lagda.md && \
+  "$AGDA_BIN" foundation/split-idempotent-maps.lagda.md && \
+  "$AGDA_BIN" foundation/splittings-of-quasicoherently-idempotent-maps.lagda.md && \
   "$AGDA_BIN" literature/idempotents-in-intensional-type-theory.lagda.md && \
   "$AGDA_BIN" set-theory.lagda.md && "$AGDA_BIN" foundation.lagda.md)
 
