@@ -145,6 +145,11 @@ compute-is-idempotent-is-split-idempotent-is-quasicoherently-idempotent :
   is-idempotent-is-quasicoherently-idempotent H
 ```
 
+Thm 7.1 is a statement about the underlying idempotence witness only: it says
+that splitting `(f , I , J)` by Thm 5.3 and then reading off the induced
+idempotence witness via Lemma 3.3 gives back `I` (pointwise). It says nothing
+about the higher coherence `J`.
+
 Plus a general helper, `equiv-is-coherently-invertible-is-invertible` and
 `compute-is-retraction-map-inv-equiv-is-coherently-invertible-is-invertible`:
 for an invertible map `(f , g , G , H)`, the equivalence obtained via
