@@ -1,4 +1,4 @@
-# Shulman §4 and Thm 6.2 / 7.1 in agda-unimath style
+# Shulman §4, Thm 6.2 / 7.1 and Cor 6.4 in agda-unimath style
 
 This directory formalizes §4 of M. Shulman, *Idempotents in intensional type
 theory* (LMCS 12(3:9), 2016, arXiv:1507.03634) in the style of
@@ -94,7 +94,7 @@ not-all-idempotent-maps-split :                           -- (l : Level)
   space is raised to level `l` for this.
 * Paper convention for Lemma 4.3: `inl ↦` head `0`. Here `0` is `false`.
 
-## Thm 6.2 and Thm 7.1 (`upstream/agda-unimath-sec6.patch`)
+## Thm 6.2, Thm 7.1 and Cor 6.4 (`upstream/agda-unimath-sec6.patch`)
 
 These need small additions to existing library files, so they live only in the
 upstream-shaped patch (applied on top of the §4 patch), not in `src/`.
@@ -114,8 +114,8 @@ upstream-shaped patch (applied on top of the §4 patch), not in `src/`.
     i.e. `ap i' (H' x) ＝ ap f (α 0) ∙ (I (a 1) ∙ inv (α 0))` for `x = (a , α)`.
   * No existing definition, statement or `abstract` boundary is changed.
 * `literature/idempotents-in-intensional-type-theory`: entries for `split`,
-  `uli`, Thm 6.2 and Thm 7.1; Cor 6.4/6.5 and the rest of §7 are marked as
-  remaining.
+  `uli`, Thm 6.2, Cor 6.4 and Thm 7.1; Cor 6.5 and the rest of §7 are marked
+  as remaining.
 * `foundation.lagda.md`: index entry for the new module.
 
 ### New module `foundation.splittings-of-quasicoherently-idempotent-maps`
@@ -126,10 +126,12 @@ quasicoherently-idempotent-map-retracts :            -- uli (Lemma 3.6)
 retracts-quasicoherently-idempotent-map :            -- split (Thm 5.3)
   quasicoherently-idempotent-map A → retracts l A
 
--- Thm 6.2, for A : UU l
+-- Thm 6.2, for A : UU l. The proof works for any coherence J of
+-- I ≐ i ·l H ·r r; Thm 6.2 is the instance J ≐ the coherence chosen by uli.
 eq-splitting-retracts :
-  (R : retracts l A) →
-  retracts-quasicoherently-idempotent-map (quasicoherently-idempotent-map-retracts R) ＝ R
+  (R : retracts l A)
+  (J : quasicoherence-is-idempotent (i ∘ r) (is-idempotent-retracts R)) →
+  splitting-is-quasicoherently-idempotent (is-idempotent-retracts R , J) ＝ R
 is-retraction-retracts-quasicoherently-idempotent-map :
   is-retraction quasicoherently-idempotent-map-retracts
     retracts-quasicoherently-idempotent-map
@@ -143,6 +145,23 @@ compute-is-idempotent-is-split-idempotent-is-quasicoherently-idempotent :
   is-idempotent-is-split-idempotent
     (is-split-idempotent-is-quasicoherently-idempotent H) ~
   is-idempotent-is-quasicoherently-idempotent H
+
+-- Cor 6.4, for A : UU l and any f : A → A (uli_f and split_f are the library's
+-- is-quasicoherently-idempotent-is-split-idempotent and
+-- is-split-idempotent-is-quasicoherently-idempotent)
+is-retraction-is-split-idempotent-is-quasicoherently-idempotent :
+  is-retraction
+    (is-quasicoherently-idempotent-is-split-idempotent {l2 = l} {f = f})
+    is-split-idempotent-is-quasicoherently-idempotent
+retract-is-quasicoherently-idempotent-is-split-idempotent :
+  is-split-idempotent l f retract-of is-quasicoherently-idempotent f
+
+-- the core of Cor 6.4: for R ≐ (B , i , r , H) and any coherence J,
+-- splitting (i ∘ r , i ·l H ·r r , J) gives back (B , i , r , H , refl-htpy)
+eq-is-split-idempotent-splitting-retracts :
+  (R : retracts l A) (J : …) →
+  is-split-idempotent-is-quasicoherently-idempotent (is-idempotent-retracts R , J) ＝
+  is-split-idempotent-retracts R
 ```
 
 Thm 7.1 is a statement about the underlying idempotence witness only: it says
@@ -167,9 +186,63 @@ retracting homotopy that `extensionality-retracts` sees is exactly `ε`. So the
 calculation (6.1)/(6.2), and the new computation lemmas, are not needed for
 Thm 6.2. They are used for Thm 7.1.
 
-A consequence: the identification `split (uli R) ＝ R` built here is not
-claimed to lie over the identity of `X → X`. That compatibility is what Cor 6.4
-and 6.5 (fiberwise versions) need, and they are not formalized.
+### Cor 6.4: the (6.1)/(6.2) naturality calculation
+
+Cor 6.4 says that for each `f : X → X`, `Split(X, f)` is a retract of
+`QIdem(X, f)`, i.e. that `split ∘ uli ＝ id` holds fiberwise over `X → X`. In
+agda-unimath, `is-split-idempotent l f` is `Σ B, Σ (i , r , H), i ∘ r ~ f`, and
+the splitting `split_f (f , I , J)` has `i' ∘ r' ≐ f` with homotopy
+`refl-htpy`. So the fiberwise statement needs one more coherence than Thm 6.2:
+for the equivalence data above, the homotopy `K : i ∘ r ~ f` must match the
+composite of `Q`, `P` and the *section* homotopy `η` of the equivalence
+(`coherence-equiv-is-split-idempotent`). The free choice of `ε` doesn't help
+here: `η` is now pinned down by Vogt's lemma, and agda-unimath keeps it
+`abstract`.
+
+The proof (`compute-ap-inclusion-is-section-equiv-splitting-retracts`) is the
+naturality calculation:
+
+1. Apply naturality of `i' ·l η` along `H' (r' x) : g (r x) ＝ r' x`, and the
+   half-adjoint coherence `η (g b) ＝ ap g (ε b)`. This is the only property of
+   the abstract `η` that is used.
+2. `ap i' (H' (r' x)) ＝ I x` is the computation from Thm 7.1 (it uses `J`).
+3. `ε b` is unfolded, using step 2 again at `i b`, into a term built only from
+   `φ ≐ r ∘ i` and `H : φ ~ id`.
+4. What is left is `ap i` of an identity among paths built from `φ` and
+   `H : φ ~ id` (`compute-coherence-htpy-id-splitting-retracts`). This holds
+   for every such pair, by homotopy induction on `H` (after reversing it).
+
+This proves the fiberwise statement for `(i ∘ r , i ·l H ·r r , J)` with any
+`J`. Two homotopy inductions then extend it to every witness. The first is on
+an idempotence witness homotopic to `i ·l H ·r r`, quantifying over its
+coherence. The second is on `K : i ∘ r ~ f`. The library's `uli_f` keeps its
+coherence `abstract`, which is why the core lemma is stated for an arbitrary
+`J`. The Thm 6.2 module is now parameterized by `J` too. Thm 6.2 itself
+(`is-retraction-retracts-quasicoherently-idempotent-map`,
+`retract-quasicoherently-idempotent-map-retracts`) is unchanged and still
+uses the free-`ε` proof.
+
+**Deviation from the paper.** Shulman obtains Cor 6.4 and 6.5 by observing
+that the Thm 6.2 identification lies over `refl`. Here Cor 6.4 is proved
+directly as a fiberwise identification. It uses agda-unimath's characterization
+of equality of split-idempotence witnesses, `equiv-is-split-idempotent`, with
+the Thm 6.2 data plus the coherence above. The paper's Split(X, f) is a fiber
+over `f`, while `is-split-idempotent l f` uses a homotopy `i ∘ r ~ f`. These
+are equivalent by function extensionality, but the formal statement uses the
+homotopy version. Cor 6.4 is proved for splitting types in the same universe as
+`X`, as in Thm 6.2.
+
+### Not formalized: Cor 6.5
+
+Cor 6.5 (`Split(X, f, I)` is a retract of `QIdem(X, f, I)`) needs one level
+more. The Cor 6.4 identification `split_f (uli_f S) ＝ S` must also map,
+under `S ↦ I_S` (Lemma 3.3), to the Thm 7.1 homotopy. That requires a formula
+for `ap (λ S → I_S x)` of an identification built by
+`eq-equiv-is-split-idempotent` from equivalence data
+`(e , Q , P , coherence , K-coherence)`. It then requires checking that
+formula against Thm 7.1, which is a 3-dimensional coherence involving the
+retracting homotopy `H'` of the splitting. Neither is in this patch. The
+literature page still marks Cor 6.5 as remaining.
 
 ## Relation to UniMath/agda-unimath#1103
 
