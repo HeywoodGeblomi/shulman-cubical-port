@@ -10,3 +10,7 @@ import Port.NonSplitting
 import Port.Targets
 import Port.Tests
 import Port.CheddarPanama
+import SortSpec.BAut
+import SortSpec.Stage1
+import SortSpec.Stage2
+import SortSpec.All

@@ -3,7 +3,7 @@ e4c2c152e2a2f6b198bfd357f56890fc7a096f9a131b8a0bba25de779d975d7f  ./build_all.sh
 924a7e56e9e282296f577a87b9fccc6a565b3ac51efa64c88abd77826eba1468  ./run-negcontrols-n6.sh
 9ff74371958023aa2305b9715c1df668632f85b12777af7638ce75ece0286f10  ./run-negcontrols.sh
 d7a3d2cf919b70d3819ce4c1c4f5216b06b092b606138564c1934fbddeef465d  ./shulman-cubical-port.agda-lib
-a7977aefde6acb2bbe8fc2937a34c39db8598765ef8ff98057c79685c180c9be  ./src/Everything.agda
+a2c2ac04823619a63d030cc36cb3b4ee8d3be9b3be559c4bd62e2a374da285e9  ./src/Everything.agda
 60775f30bf55da51be4b611365fce6696c78a2cb7846f432bd218b07001a6c51  ./src/NegControls/N1WrongSplitting.agda
 0dac5bfe092ccff54f026d30626bea9a21ed9ec9c6506499b8f40fb613dcfe1f  ./src/NegControls/N2Postulate.agda
 c5a37e52c1825e0031ae0ec4779ed7784264877f8dbed6920eb19b542b3f4e68  ./src/NegControls/N3FalseCoherence.agda
@@ -27,3 +27,8 @@ c6b1d25e36eaa6b4497de972358808adb26f9d3859a4fe3e5255587f63111909  ./src/Port/Tes
 4916fef3fcd3ef076e33d1bb141bde7a95a4800ede8c540859f033be855ea2f2  ./ci/check-forbidden.sh
 3fa67259cc66fb49445d40a58a4f92d6955d55eb2c3ccf71b32bea1b4e84dd07  ./ci/check_forbidden.py
 166efaffddf38dcf749e1aa97bca3ace3a5f2a77cb9249809c5e150504208782  ./ci/check-neg-logs.sh
+eb4edff7f23d708d61c84947ed5fffd6083dec99c5b9d8aff2cf23e4c74557cb  ./src/SortSpec/All.agda
+526cffce60d7daae91b7e3c04ba9a3a7b62fc61679646a16abdc67652963d881  ./src/SortSpec/BAut.agda
+1a9e3f3a05e4935067417a9a992174fd530d9abe9e67b18066c4264760960958  ./src/SortSpec/README.md
+b62fdd326327ed7806b2ce62cf2f1f7b1e324c0f23f3359919597596afc47710  ./src/SortSpec/Stage1.agda
+adb3a7f2e19560e7ebc1c28704f09358c48e4ef5b5a2d5a04aa931de2a8ff9fd  ./src/SortSpec/Stage2.agda

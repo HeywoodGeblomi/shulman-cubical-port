@@ -1,0 +1,5 @@
+{-# OPTIONS --cubical --safe --guardedness #-}
+module SortSpec.All where
+
+open import SortSpec.Stage1 public
+open import SortSpec.Stage2 public
