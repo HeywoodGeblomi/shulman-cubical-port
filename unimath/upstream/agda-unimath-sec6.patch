@@ -129,10 +129,10 @@ index ae10bca..76ff105 100644
    retraction-splitting-type-is-quasicoherently-idempotent =
 diff --git a/src/foundation/splittings-of-quasicoherently-idempotent-maps.lagda.md b/src/foundation/splittings-of-quasicoherently-idempotent-maps.lagda.md
 new file mode 100644
-index 0000000..e0b7dff
+index 0000000..393187c
 --- /dev/null
 +++ b/src/foundation/splittings-of-quasicoherently-idempotent-maps.lagda.md
-@@ -0,0 +1,680 @@
+@@ -0,0 +1,822 @@
 +# Splittings of quasicoherently idempotent maps
 +
 +```agda
@@ -146,7 +146,9 @@ index 0000000..e0b7dff
 +open import foundation.action-on-identifications-functions
 +open import foundation.dependent-pair-types
 +open import foundation.equivalences
++open import foundation.fibers-of-maps
 +open import foundation.function-extensionality
++open import foundation.functoriality-dependent-pair-types
 +open import foundation.homotopies
 +open import foundation.homotopy-algebra
 +open import foundation.homotopy-induction
@@ -810,11 +812,151 @@ index 0000000..e0b7dff
 +      retraction-is-quasicoherently-idempotent-is-split-idempotent)
 +```
 +
++### Retracts over a base restrict to fibers
++
++Consider maps `s : X → Y` and `r : Y → X` with `p : r ∘ s ~ id`, a map
++`v : Y → Z`, and a homotopy `τ : v ∘ s ∘ r ~ v`. Then for every `z : Z`, the
++fiber of `v ∘ s` over `z` is a retract of the fiber of `v` over `z`. The
++inclusion is induced by `s`. The retraction is induced by `r`, with the
++identification `v (s (r y)) ＝ z` given by `τ y` corrected by the loop
++`inv (τ (s (r y))) ∙ ap (v ∘ s) (p (r y))`. No compatibility between `p` and `τ`
++is needed.
++
++```agda
++module _
++  {l1 l2 l3 : Level} {X : UU l1} {Y : UU l2} {Z : UU l3}
++  (s : X → Y) (r : Y → X) (p : is-retraction s r)
++  (v : Y → Z) (τ : v ∘ s ∘ r ~ v)
++  (z : Z)
++  where
++
++  inclusion-retract-fiber-retraction-over-map :
++    fiber (v ∘ s) z → fiber v z
++  inclusion-retract-fiber-retraction-over-map (x , θ) = (s x , θ)
++
++  correction-retract-fiber-retraction-over-map :
++    (y : Y) → v (s (r y)) ＝ v (s (r y))
++  correction-retract-fiber-retraction-over-map y =
++    inv (τ (s (r y))) ∙ ap (v ∘ s) (p (r y))
++
++  map-retraction-retract-fiber-retraction-over-map :
++    fiber v z → fiber (v ∘ s) z
++  map-retraction-retract-fiber-retraction-over-map (y , φ) =
++    ( r y ,
++      correction-retract-fiber-retraction-over-map y ∙ (τ y ∙ φ))
++
++  compute-correction-retract-fiber-retraction-over-map :
++    (x : X) →
++    correction-retract-fiber-retraction-over-map (s x) ∙ τ (s x) ＝
++    ap (v ∘ s) (p x)
++  compute-correction-retract-fiber-retraction-over-map x =
++    equational-reasoning
++      (inv (τ (s (r (s x)))) ∙ ap (v ∘ s) (p (r (s x)))) ∙ τ (s x)
++      ＝ (inv (τ (s (r (s x)))) ∙ ap (v ∘ s) (ap (r ∘ s) (p x))) ∙ τ (s x)
++        by
++        ap
++          ( λ t → (inv (τ (s (r (s x)))) ∙ ap (v ∘ s) t) ∙ τ (s x))
++          ( coh-htpy-id p x)
++      ＝ (inv (τ (s (r (s x)))) ∙ ap (v ∘ s ∘ r ∘ s) (p x)) ∙ τ (s x)
++        by
++        ap
++          ( λ t → (inv (τ (s (r (s x)))) ∙ t) ∙ τ (s x))
++          ( inv (ap-comp (v ∘ s) (r ∘ s) (p x)))
++      ＝ inv (τ (s (r (s x)))) ∙ (ap (v ∘ s ∘ r ∘ s) (p x) ∙ τ (s x))
++        by
++        assoc
++          ( inv (τ (s (r (s x)))))
++          ( ap (v ∘ s ∘ r ∘ s) (p x))
++          ( τ (s x))
++      ＝ inv (τ (s (r (s x)))) ∙ (τ (s (r (s x))) ∙ ap (v ∘ s) (p x))
++        by
++        ap (inv (τ (s (r (s x)))) ∙_) (inv (nat-htpy (τ ·r s) (p x)))
++      ＝ ap (v ∘ s) (p x)
++        by is-retraction-inv-concat (τ (s (r (s x)))) (ap (v ∘ s) (p x))
++
++  is-retraction-map-retraction-retract-fiber-retraction-over-map :
++    is-retraction
++      ( inclusion-retract-fiber-retraction-over-map)
++      ( map-retraction-retract-fiber-retraction-over-map)
++  is-retraction-map-retraction-retract-fiber-retraction-over-map (x , θ) =
++    eq-Eq-fiber
++      ( v ∘ s)
++      ( z)
++      ( p x)
++      ( ( ap
++          ( _∙ θ)
++          ( inv (compute-correction-retract-fiber-retraction-over-map x))) ∙
++        ( assoc
++          ( correction-retract-fiber-retraction-over-map (s x))
++          ( τ (s x))
++          ( θ)))
++
++  retract-fiber-retraction-over-map : fiber (v ∘ s) z retract-of fiber v z
++  retract-fiber-retraction-over-map =
++    ( inclusion-retract-fiber-retraction-over-map ,
++      map-retraction-retract-fiber-retraction-over-map ,
++      is-retraction-map-retraction-retract-fiber-retraction-over-map)
++```
++
++### Splitting is a retraction over idempotence witnesses
++
++This is Corollary 6.5 of {{#cite Shu17}}: for any `f : A → A` and
++`I : is-idempotent f`, the type of witnesses `S` that `f` is split idempotent
++together with a homotopy from the induced idempotence witness of Lemma 3.3 to
++`I` is a retract of the type of coherences `J` of `I`. It follows from Corollary
++6.4, Theorem 7.1, and the previous lemma, applied to `s ≐ uli`, `r ≐ split`, and
++the projection `v` onto the idempotence witness.
++
++**Remark.** The retraction does not send `J` to the pair consisting of the
++splitting of `(f , I , J)` and the homotopy of Theorem 7.1. Its first component
++is the splitting, but the homotopy of Theorem 7.1 is corrected by the loop
++`inv (τ (s (r y))) ∙ ap (v ∘ s) (p (r y))` of the previous lemma. We do not show
++that this loop is trivial, i.e., that the identification of Corollary 6.4 lies
++over the homotopy of Theorem 7.1.
++
++```agda
++split-idempotence-over-is-idempotent :
++  {l1 : Level} (l2 : Level) {A : UU l1} {f : A → A} →
++  is-idempotent f → UU (l1 ⊔ lsuc l2)
++split-idempotence-over-is-idempotent l2 {f = f} I =
++  Σ ( is-split-idempotent l2 f)
++    ( λ S → is-idempotent-is-split-idempotent S ~ I)
++
++module _
++  {l : Level} {A : UU l} {f : A → A} (I : is-idempotent f)
++  where
++
++  retract-fiber-is-idempotent-is-split-idempotent :
++    fiber (is-idempotent-is-split-idempotent {l2 = l} {f = f}) I retract-of
++    fiber (is-idempotent-is-quasicoherently-idempotent {f = f}) I
++  retract-fiber-is-idempotent-is-split-idempotent =
++    retract-fiber-retraction-over-map
++      ( is-quasicoherently-idempotent-is-split-idempotent)
++      ( is-split-idempotent-is-quasicoherently-idempotent)
++      ( is-retraction-is-split-idempotent-is-quasicoherently-idempotent)
++      ( is-idempotent-is-quasicoherently-idempotent)
++      ( λ H →
++        eq-htpy
++          ( compute-is-idempotent-is-split-idempotent-is-quasicoherently-idempotent
++            ( H)))
++      ( I)
++
++  retract-quasicoherence-is-idempotent-split-idempotence-over-is-idempotent :
++    split-idempotence-over-is-idempotent l I retract-of
++    quasicoherence-is-idempotent f I
++  retract-quasicoherence-is-idempotent-split-idempotence-over-is-idempotent =
++    comp-retract
++      ( retract-equiv (equiv-fiber-pr1 (quasicoherence-is-idempotent f) I))
++      ( comp-retract
++        ( retract-fiber-is-idempotent-is-split-idempotent)
++        ( retract-inv-equiv (equiv-tot (λ S → equiv-funext))))
++```
++
 +## References
 +
 +{{#bibliography}}
 diff --git a/src/literature/idempotents-in-intensional-type-theory.lagda.md b/src/literature/idempotents-in-intensional-type-theory.lagda.md
-index f126512..1614bb4 100644
+index f126512..8b8b0d6 100644
 --- a/src/literature/idempotents-in-intensional-type-theory.lagda.md
 +++ b/src/literature/idempotents-in-intensional-type-theory.lagda.md
 @@ -385,8 +385,29 @@ In this section it is shown, assuming the univalence axiom, that the type of
@@ -849,7 +991,7 @@ index f126512..1614bb4 100644
  
  **Lemma 6.3.** Characterization of the identity types of retract formation.
  
-@@ -397,12 +418,42 @@ open import foundation.retracts-of-types using
+@@ -397,12 +418,51 @@ open import foundation.retracts-of-types using
    )
  ```
  
@@ -870,8 +1012,17 @@ index f126512..1614bb4 100644
 +**Corollary 6.5.** For any $(f, I)$, the type $\operatorname{Split}(X, f, I)$ is
 +a retract of $\operatorname{QIdem}(X, f, I)$.
 +
-+> This corollary remains to be formalized.
-+> [#1103](https://github.com/UniMath/agda-unimath/issues/1103)
++The formalization derives this from Corollary 6.4 and Theorem 7.1 by a general
++fact about retracts over a base. Its retraction sends $J$ to the splitting of
++$(f, I, J)$ together with the homotopy of Theorem 7.1 corrected by a loop; it is
++not shown that this loop is trivial.
++
++```agda
++open import foundation.splittings-of-quasicoherently-idempotent-maps using
++  ( retract-fiber-retraction-over-map
++  ; retract-quasicoherence-is-idempotent-split-idempotence-over-is-idempotent
++  )
++```
 +
  ## 7 Splitting is not an equivalence
  

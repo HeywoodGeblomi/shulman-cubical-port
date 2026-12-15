@@ -1,4 +1,4 @@
-# Shulman §4, Thm 6.2 / 7.1 and Cor 6.4 in agda-unimath style
+# Shulman §4, Thm 6.2 / 7.1 and Cor 6.4 / 6.5 in agda-unimath style
 
 This directory formalizes §4 of M. Shulman, *Idempotents in intensional type
 theory* (LMCS 12(3:9), 2016, arXiv:1507.03634) in the style of
@@ -94,7 +94,7 @@ not-all-idempotent-maps-split :                           -- (l : Level)
   space is raised to level `l` for this.
 * Paper convention for Lemma 4.3: `inl ↦` head `0`. Here `0` is `false`.
 
-## Thm 6.2, Thm 7.1 and Cor 6.4 (`upstream/agda-unimath-sec6.patch`)
+## Thm 6.2, Thm 7.1 and Cor 6.4 / 6.5 (`upstream/agda-unimath-sec6.patch`)
 
 These need small additions to existing library files, so they live only in the
 upstream-shaped patch (applied on top of the §4 patch), not in `src/`.
@@ -114,8 +114,8 @@ upstream-shaped patch (applied on top of the §4 patch), not in `src/`.
     i.e. `ap i' (H' x) ＝ ap f (α 0) ∙ (I (a 1) ∙ inv (α 0))` for `x = (a , α)`.
   * No existing definition, statement or `abstract` boundary is changed.
 * `literature/idempotents-in-intensional-type-theory`: entries for `split`,
-  `uli`, Thm 6.2, Cor 6.4 and Thm 7.1; Cor 6.5 and the rest of §7 are marked
-  as remaining.
+  `uli`, Thm 6.2, Cor 6.4, Cor 6.5 (with the caveat below) and Thm 7.1; the
+  rest of §7 is marked as remaining.
 * `foundation.lagda.md`: index entry for the new module.
 
 ### New module `foundation.splittings-of-quasicoherently-idempotent-maps`
@@ -155,6 +155,17 @@ is-retraction-is-split-idempotent-is-quasicoherently-idempotent :
     is-split-idempotent-is-quasicoherently-idempotent
 retract-is-quasicoherently-idempotent-is-split-idempotent :
   is-split-idempotent l f retract-of is-quasicoherently-idempotent f
+
+-- Cor 6.5, for I : is-idempotent f, where
+--   split-idempotence-over-is-idempotent l I ≐
+--     Σ (S : is-split-idempotent l f), is-idempotent-is-split-idempotent S ~ I
+retract-quasicoherence-is-idempotent-split-idempotence-over-is-idempotent :
+  split-idempotence-over-is-idempotent l I retract-of
+  quasicoherence-is-idempotent f I
+
+-- the general lemma behind Cor 6.5 (any s, r, p : r ∘ s ~ id, v, τ : v ∘ s ∘ r ~ v)
+retract-fiber-retraction-over-map :
+  (z : Z) → fiber (v ∘ s) z retract-of fiber v z
 
 -- the core of Cor 6.4: for R ≐ (B , i , r , H) and any coherence J,
 -- splitting (i ∘ r , i ·l H ·r r , J) gives back (B , i , r , H , refl-htpy)
@@ -232,17 +243,38 @@ are equivalent by function extensionality, but the formal statement uses the
 homotopy version. Cor 6.4 is proved for splitting types in the same universe as
 `X`, as in Thm 6.2.
 
-### Not formalized: Cor 6.5
+### Cor 6.5, and what it does not say
 
-Cor 6.5 (`Split(X, f, I)` is a retract of `QIdem(X, f, I)`) needs one level
-more. The Cor 6.4 identification `split_f (uli_f S) ＝ S` must also map,
-under `S ↦ I_S` (Lemma 3.3), to the Thm 7.1 homotopy. That requires a formula
-for `ap (λ S → I_S x)` of an identification built by
-`eq-equiv-is-split-idempotent` from equivalence data
-`(e , Q , P , coherence , K-coherence)`. It then requires checking that
-formula against Thm 7.1, which is a 3-dimensional coherence involving the
-retracting homotopy `H'` of the splitting. Neither is in this patch. The
-literature page still marks Cor 6.5 as remaining.
+Cor 6.5 says that for each `(f, I)`, `Split(X, f, I)` is a retract of
+`QIdem(X, f, I)`. Here `Split(X, f, I)` is
+`split-idempotence-over-is-idempotent l I`, i.e. pairs of a witness `S` that
+`f` is split idempotent and a homotopy `I_S ~ I` (`I_S` from Lemma 3.3), and
+`QIdem(X, f, I)` is `quasicoherence-is-idempotent f I`.
+
+**Route (deviation from the paper).** The paper gets Cor 6.5 by observing that
+the Thm 6.2 identification also lies over `I`. That would mean showing that
+`ap (λ S → I_S x)` of the Cor 6.4 identification (built by
+`eq-equiv-is-split-idempotent`) equals the Thm 7.1 homotopy, a 3-dimensional
+coherence. That is **not** proved here. Instead Cor 6.5 is derived from Cor 6.4
+and Thm 7.1 by a general lemma, `retract-fiber-retraction-over-map`: if
+`p : r ∘ s ~ id` and `τ : v ∘ s ∘ r ~ v`, then for every `z` the fiber of
+`v ∘ s` over `z` is a retract of the fiber of `v` over `z`, with no
+compatibility between `p` and `τ` required. The retraction uses `τ y` corrected
+by the loop `inv (τ (s (r y))) ∙ ap (v ∘ s) (p (r y))`; the proof uses only
+naturality of `τ` and `coh-htpy-id p`. It is applied with `s ≐ uli_f`,
+`r ≐ split_f`, `p ≐` Cor 6.4, `v` the projection to the idempotence witness and
+`τ ≐ eq-htpy` of Thm 7.1, then transported along `equiv-fiber-pr1` and
+`equiv-funext`.
+
+**Consequence for the maps.** The inclusion is `uli` restricted to the fibers
+(it transports the coherence `J_S` along `I_S ~ I`). The retraction sends `J`
+to the splitting of `(f, I, J)`, so its first component is `split`, but its
+homotopy `I_{split(f,I,J)} ~ I` is the Thm 7.1 homotopy *corrected by the loop
+above*, not the Thm 7.1 homotopy itself. Whether that loop is trivial (equivalently,
+whether the Cor 6.4 identification lies over the Thm 7.1 homotopy) is open
+here; a general formula for `ap (λ S → I_S x)` on `eq-equiv-is-split-idempotent`
+was not developed. The statement of Cor 6.5 (existence of a retraction) does
+not depend on it.
 
 ## Relation to UniMath/agda-unimath#1103
 
