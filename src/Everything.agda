@@ -13,4 +13,5 @@ import Port.CheddarPanama
 import SortSpec.BAut
 import SortSpec.Stage1
 import SortSpec.Stage2
+import SortSpec.Stage3
 import SortSpec.All

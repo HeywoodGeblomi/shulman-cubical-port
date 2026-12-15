@@ -8,7 +8,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `BAut.agda` | Vendored copy of `Cubical/Homotopy/BAut.agda` from agda/cubical PR #1346 (branch `add-baut`, commit `9d1e78c`). Module renamed to `SortSpec.BAut`; otherwise unchanged. MIT, copyright (c) 2018 github.com/agda/cubical contributors. |
 | `Stage1.agda` | Totally ordered n-element types are contractible; constructive `sort`. |
 | `Stage2.agda` | Bins equivalence for k bins of fixed sizes. |
-| `All.agda` | Imports Stage1 and Stage2. |
+| `Stage3.agda` | All compositions at once: k-coloured n-element types split as a composition of n plus one BAut per bin. |
+| `All.agda` | Imports Stage1, Stage2 and Stage3. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -80,10 +81,30 @@ binsEquiv₂ : (a b : ℕ) → Bins (two a b) ≃ (BAut (Fin a) × BAut (Fin b))
 Empty bins (`ns i = 0`) are allowed. The sizes `ns` are fixed inputs, so the fiber-size
 condition is carried as data.
 
+Stage 3 (`SortSpec.Stage3`), for `n k : ℕ`:
+
+```agda
+Coloured : Type₁
+Coloured = Σ[ Z ∈ BAut (Fin n) ] (⟨ Z ⟩ → Fin k)
+
+Compositions : Type
+Compositions = Σ[ ns ∈ (Fin k → ℕ) ] (totalSum ns ≡ n)
+
+allBins  : Coloured ≃ (Σ[ c ∈ Compositions ] ((i : Fin k) → BAut (Fin (fst c i))))
+allBins' : Coloured ≃ (Σ[ c ∈ Compositions ] Bins (fst c))
+allBins-sizes : (Z : BAut (Fin n)) (f : ⟨ Z ⟩ → Fin k)
+  → fst (fst (equivFun allBins (Z , f))) ≡ binSizes Z f   -- proved by refl
+finInj : ∥ Fin a ≃ Fin b ∥₁ → a ≡ b
+```
+
+The composition is read off as the fiber cardinalities (`binSizes`, from the
+library's `isFinSetFiber`); they sum to `n` by finite choice and `SumFinΣ≃`.
+The colour profile (sizes, sum, mere fiber equivalences) is a proposition by `finInj`, so
+adding it is an equivalence; then regroup by composition, transport along
+`totalSum ns ≡ n`, and apply Stage 2's `binsEquiv` in each summand. Empty bins allowed.
+
 ## Not proved here
 
-* The version that sums over all compositions of `n` (all `ns` at once). That would need
-  fiber-cardinality extraction using `Discrete (Fin k)`.
 * The correspondence with Grassmannians or partial flag varieties through the coset
   `S_n / ∏ S_{n_i}` (for two bins, `S_n / (S_a × S_b)`). This is a stated external link
   only. `binsEquiv₂` is an equivalence of classifying spaces; the coset set appears only
