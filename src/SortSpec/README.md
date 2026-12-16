@@ -10,7 +10,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage2.agda` | Bins equivalence for k bins of fixed sizes. |
 | `Stage3.agda` | All compositions at once: k-coloured n-element types split as a composition of n plus one BAut per bin. |
 | `Stage4.agda` | Bin-sort, prefix-sum slices, commuting square iff monotone, coset representatives (e_sort- vs e_in-relative). |
-| `All.agda` | Imports Stage1, Stage2, Stage3 and Stage4. |
+| `Stage5.agda` | Inversion count; the Stage 4 coset representatives are the unique minimal-length elements of their cosets. |
+| `All.agda` | Imports Stage1 to Stage5. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -181,6 +182,60 @@ the e-in-relative representative: `tieFails` (one bin of size 2, `T` standard, `
 shows it fails both coset forms. The stable bin-sort, which breaks ties by the order pulled back
 from `e-in`, satisfies both. No surjectivity (`ns i > 0`) is assumed anywhere.
 
+Stage 5 (`SortSpec.Stage5`): Coxeter-length minimality of the Stage 4 representatives.
+`inv` is opaque and is used only through the lemmas listed; `inv0→id` goes through
+`srt-unique` on `(Fin n , ≤)`, never by evaluating `sort`.
+
+```agda
+InvPair f = Σ[ (u , v) ∈ Fin n × Fin n ] (toℕ u < toℕ v) × (toℕ (f v) < toℕ (f u))
+inv : (Fin n → Fin n) → ℕ                      -- inv f = card (InvPair f)
+inv-≃ : InvPair f ≃ InvPair g → inv f ≡ inv g
+inv-⊎ : InvPair f ≃ (InvPair g ⊎ InvPair h) → inv f ≡ inv g + inv h
+inv-id : inv (idfun (Fin n)) ≡ 0
+inv0→id : (w : Fin n ≃ Fin n) → inv (equivFun w) ≡ 0 → w ≡ idEquiv (Fin n)
+invInv : (e : Fin n ≃ Fin n) → inv (equivFun e) ≡ inv (invEq e)
+```
+
+Slice-preserving maps, module `Coset ns p` (slices from Stage 4's `Slices ns p`):
+
+```agda
+slc u = fst (invEq sliceEquiv u)               -- the slice containing u
+SlicePreserving w = ∀ u → slc (w u) ≡ slc u
+fromBlocks : (∀ i r → w (sl i r) ≡ sl i (wi i r)) → SlicePreserving w
+toBlocks   : SlicePreserving w → Σ[ wi ∈ (∀ i → Fin (ns i) → Fin (ns i)) ] (∀ i r → w (sl i r) ≡ sl i (wi i r))
+slc-mono   : toℕ u < toℕ v → toℕ (slc u) ≤ toℕ (slc v)
+```
+
+For `σ : Fin n → Fin n` with `IncOnSlices σ` and `w : Fin n ≃ Fin n` slice-preserving (`module Left σ inc w sp`):
+
+```agda
+inv-comp : inv (σ ∘ w) ≡ inv σ + inv w
+minimal  : inv σ ≤ inv (σ ∘ w)
+minimal≡ : (inv (σ ∘ w) ≡ inv σ) ≃ (w ≡ idEquiv (Fin n))
+uniqueRep : IncOnSlices σ → IncOnSlices (σ ∘ w) → w ≡ idEquiv (Fin n)
+```
+
+The proof splits the inversion pairs of `σ ∘ w` into same-slice pairs, which are exactly the
+inversions of `w` because `σ` is increasing on slices, and cross-slice pairs, which match the
+inversions of `σ` after reindexing by `w` because `w` keeps cross-slice order.
+So `σ` is the unique minimal-`inv` element of its left coset `σ W`, where `W` is the group of
+slice-preserving permutations, i.e. `∏ S_{n_i}` acting inside the slices.
+
+Right cosets, for `τ : Fin n ≃ Fin n` with `SlicesInOrder τ` (`module Right τ ord w sp`), via `invInv`:
+
+```agda
+inv-comp : inv (w ∘ τ) ≡ inv τ + inv w
+minimal  : inv τ ≤ inv (w ∘ τ)
+minimal≡ : (inv (w ∘ τ) ≡ inv τ) ≃ (w ≡ idEquiv (Fin n))
+```
+
+Applications:
+
+* e-sort-relative (`BinSortMinimal Z T b ns p h`): `σ-minimal`, `σ-minimal≡` and `σ-unique` for
+  `σ = e-sort ∘ e-bin-sort⁻¹`; `τ-minimal` and `τ-minimal≡` for `τ = e-bin-sort ∘ e-sort⁻¹`.
+* e-in-relative (`StableMinimal Z T b e-in ns p h`): `stable-minimal`, `stable-minimal≡` and
+  `stable-unique` for `ρ = e-in ∘ e-stable⁻¹`.
+
 ## Not proved here
 
 * The correspondence with Grassmannians or partial flag varieties through the coset
@@ -189,10 +244,9 @@ from `e-in`, satisfies both. No surjectivity (`ns i > 0`) is assumed anywhere.
   in a fiber over `baseBAut` once an input framing `Z ≃ Fin n` is fixed. No Agda statement
   here mentions it.
 * Any positroid or amplituhedron cell readout.
-* Coxeter-length minimality. Stage 4 proves "increasing on every slice" (`IncOnSlices`,
-  `SlicesInOrder`), which is the standard combinatorial characterisation of the minimal-length
-  representative of a left coset in `S_n / ∏ S_{n_i}` (respectively a right coset in
-  `∏ S_{n_i} \ S_n`). Inversion counts, Coxeter length and the minimality theorem itself are
-  not formalised.
-* That `IncOnSlices` determines a unique element per coset (uniqueness of the coset representative).
+* That `inv` equals the Coxeter length, i.e. the length of a reduced word in adjacent
+  transpositions. This is the standard fact. Stage 5 proves minimality and uniqueness for `inv`.
+* That every coset `σ W` contains an `IncOnSlices` element. Existence is shown only for the
+  Stage 4 constructions (`σ-inc`, `stable-inc`). The right-coset counterpart of `uniqueRep`
+  is not stated separately; `Right.minimal≡` gives uniqueness of the minimum.
 * Surjectivity onto non-empty bins (`ns i > 0`); it is a separate hypothesis and is not used.
