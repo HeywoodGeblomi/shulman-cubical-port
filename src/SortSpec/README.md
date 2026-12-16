@@ -18,7 +18,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage10.agda` | Exchange (left and right) and deletion properties; every word has a reduced subword with the same evaluation; the ±1 length step for `sᵢ · w`. |
 | `Stage11.agda` | Surjective colourings: surjective iff every bin is non-empty; k-coloured n-element types with a surjective colouring split as a composition of n into k positive parts plus one BAut per bin (ordered set partitions). |
 | `Stage12.agda` | Exchange with an explicit index: the deleted letter is a position `j : Fin (length ws)` computed by a proof-free function (`exchIdxL`, `exchIdxR`), left and right. |
-| `All.agda` | Imports Stage1 to Stage12. |
+| `Stage13.agda` | Right cosets `W π`: the `SlicesInOrder` representative is unique (`uniqueRepR`), and every right coset has exactly one (`cosetsR≃repsR`); `W \ S_n ≃ S_n / W` by inversion, so the bin fibre over `baseBAut` is also the right coset space. |
+| `All.agda` | Imports Stage1 to Stage13. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -471,11 +472,41 @@ exchIdxL-nothing : (g : Gen n) (ws : Word n) → Reduced ws → exchIdxL g ws �
   `exchIdxR w₀ s₀ ≡ just 0` (leaving `s₀ s₁`).
 * The converse of `exchIdxL-nothing` (an ascent gives `nothing`) is not proved.
 
+Stage 13 (`SortSpec.Stage13`): right cosets `W π`, where `W` is the slice-preserving permutations
+(`∏ S_{n_i}`). Everything comes from the left side by inverting, `π ↦ π⁻¹`.
+
+```agda
+uniqueRepR : (τ : Fin n ≃ Fin n) → SlicesInOrder (equivFun τ)
+  → (w : Fin n ≃ Fin n) (sp : SlicePreserving (equivFun w))
+  → SlicesInOrder (λ u → equivFun w (equivFun τ u)) → w ≡ idEquiv (Fin n)
+```
+
+For a composition `ns` of `n` (`module GrassR ns p`):
+
+```agda
+RepsR    = Σ[ τ ∈ Fin n ≃ Fin n ] SlicesInOrder (equivFun τ)
+RR π π'  = SlicePreserving (λ u → equivFun π' (invEq π u))   -- π' ∈ W π
+CosetsR  = (Fin n ≃ Fin n) / RR                              -- set-quotient HIT
+
+RR→Rinv            : RR π π' → R (invEquiv π) (invEquiv π')
+repR-RR            : (π : Fin n ≃ Fin n) → RR π (fst (repR π))
+cosetsR≃repsR      : CosetsR ≃ RepsR       -- every right coset has exactly one SlicesInOrder element
+repsR≃reps         : RepsR ≃ Reps          -- τ ↦ τ⁻¹
+cosetsR≃cosets     : CosetsR ≃ Cosets      -- W \ S_n ≃ S_n / W
+cosetsR≃colourings : CosetsR ≃ Colourings
+binsFiber≃cosetsR  : fiber (fst : Bins ns → BAut (Fin n)) baseBAut ≃ GrassR.CosetsR ns refl
+```
+
+* `uniqueRepR` applies Stage 5's `uniqueRep` to `τ⁻¹` and `w⁻¹`, using `inOrder→inc` on
+  `τ` and on `w ∘ τ`. With Stage 5's `Right.minimal≡`, the `SlicesInOrder` element is the
+  unique minimal-`inv` element of `W τ`.
+* `repR π` inverts the Stage 6 representative of `π⁻¹ W`. The quotient map is well-defined
+  because `RR→Rinv` sends right-coset relatedness to left-coset relatedness of the inverses.
+* The Stage 4 `τ = e-bin-sort ∘ e-sort⁻¹` is a `RepsR` element (`τ-inOrder`).
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
   the coset set `S_n / ∏ S_{n_i}` (`binsFiber≃cosets`, `Grass2.grassmannian`). Nothing here
   mentions Gr(a, n), Schubert cells or flag varieties themselves.
 * Any positroid or amplituhedron cell readout.
-* The right-coset counterpart of `uniqueRep` and `cosets≃reps` (`W σ` with `SlicesInOrder`)
-  is not stated separately; `Right.minimal≡` gives uniqueness of the minimum.
