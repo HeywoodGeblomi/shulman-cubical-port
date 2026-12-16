@@ -23,7 +23,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage15.agda` | The 8-puzzle converse: every board whose sign matches the colour of the blank's cell is reachable from the solved board (`solvable`), so the Stage 14 invariant is exactly solvability (`solvable-iff`, `solvable-≃`); exactly half of the boards are solvable (`half`, `board≃2×Solv`). |
 | `Stage16.agda` | The sign is the determinant: permutation matrices `P σ` over ℤ, the Leibniz determinant summed over an explicit enumeration `Fin (n !) ≃ Perm n`, `det (P σ) ≡ ±1` by `sgn σ` (`det-perm`), multiplicativity (`det-perm-comp`, `P-mult`, `det-mult-perm`); the alternating group `Aₙ = ker sgn` is a normal subgroup of index 2 (`alt-normal`, `Alt≃Odd`, `Perm≃Alt⊎Alt`, `S/A≃Bool`); Cayley `Sₙ ↪ S_{n!}`. |
 | `Stage17.agda` | Constructive domain theory starter: posets, ω-chains, ω-cpos with a chosen chain-sup operation, Scott-continuous maps; Kleene's least fixed point theorem (`lfp-fix`, `lfp-least`, `lfp-unique`) and Scott induction; the pointwise cpo, the lifting cpo `𝓛 A` of a set, and a WLPO no-go for the Bool Sierpiński order. |
-| `All.agda` | Imports Stage1 to Stage17. |
+| `Stage18.agda` | The determinant for all integer matrices: invariance of finite sums under any permutation, reindexing `∑Perm`, `det (Aᵀ) ≡ det A`, `det (A ·ₘ B) ≡ det A · det B`, rows-permutation and equal-rows (alternating) lemmas; `Sₙ / Aₙ ≅ ℤ/2` as a `GroupIso`; `|Aₙ| = n!/2` (`card-Alt`). |
+| `All.agda` | Imports Stage1 to Stage18. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -674,6 +675,42 @@ sierpBool-WLPO  : (lub operation on chains in Bool with false ≤ true)
   would decide whether any monotone binary sequence is constantly false (WLPO). `𝓛 Unit` (propositions
   under implication) is the constructive Sierpiński domain.
 
+Stage 18 (`SortSpec.Stage18`): the determinant for all matrices, and `Sₙ / Aₙ ≅ ℤ/2` as groups.
+Built on Stage 16 (`∑Perm`, `det`, `Alt`) and Stage 14 (`sgn`, the transpositions `trE`).
+
+```agda
+⨀-perm        : (N : ℕ) (π : Fin N ≃ Fin N) (f : Fin N → M) → ⨀ N (λ x → f (equivFun π x)) ≡ ⨀ N f   -- any comm. monoid
+∑-perm, ∏-perm : the same for ∑ and ∏ over ℤ;   ∑-fubini, ∑-· (Fin (a · b) via pairE), ∏-hom
+Fin-inj'      : Fin a ≃ Fin b → a ≡ b
+∑Perm-perm    : (φ : Perm n ≃ Perm n) (f : Perm n → ℤ) → ∑Perm n (λ σ → f (equivFun φ σ)) ≡ ∑Perm n f
+∑Perm-rec     : ∑Perm (suc n) G ≡ ∑ (suc n) (λ k → ∑Perm n (λ h → G (Θ (k , h))))     -- ΘE : Fin (suc n) × Perm n ≃ Perm (suc n)
+
+det-transpose  : (A : Mat n) → det (A ᵀ) ≡ det A
+det-rows-perm  : (B : Mat n) (ρ : Perm n) → det (rowSel B (equivFun ρ)) ≡ signℤ ρ ·ℤ det B
+det-equal-rows : (B : Mat n) (g : Fin n → Fin n) (i j : Fin n) → ¬ i ≡ j → g i ≡ g j → det (rowSel B g) ≡ 𝟘
+prod-sum       : ∏ n (λ i → ∑ m (h i)) ≡ SumFun n m (λ g → ∏ n (λ i → h i (g i)))     -- sum over all g : Fin n → Fin m
+SumFun-inj     : (F vanishes on non-injective g) → SumFun n n F ≡ ∑Perm n (λ σ → F (equivFun σ))
+det-mult       : (A B : Mat n) → det (A ·ₘ B) ≡ det A ·ℤ det B
+
+sgnHom         : GroupHom (SymGroup (suc (suc m))) BoolGroup           -- σ ↦ not (sgn σ); BoolGroup's unit is true
+ker≃Alt        : (σ : Perm (suc (suc m))) → (not (sgn σ) ≡ true) ≃ (sgn σ ≡ false)
+S/A≅ℤ/2        : GroupIso (SymGroup (suc (suc m)) / kerNormalSubgroup sgnHom) BoolGroup
+S/A≅ℤ/2-[σ]    : Iso.fun (fst S/A≅ℤ/2) [ σ ] ≡ not (sgn σ)               -- by refl
+Alt≃Fin        : Alt {suc (suc m)} ≃ Fin altCount
+card-Alt       : altCount + altCount ≡ (suc (suc m)) !                      -- |Aₙ| = n!/2
+```
+
+* `⨀-perm` is proved once for any commutative monoid: move `π 0` to the front with the
+  transposition `swap0` (defined by structural recursion, so the exchange lemma is by computation),
+  restrict the remaining 0-fixing permutation to `Fin N` (`restrictE`), and induct.
+* `det-transpose`: reindex each product by `τ`, then the sum by `σ ↦ σ⁻¹`, using `sgn-inv`.
+* `det-mult` is the textbook Leibniz proof with no Cauchy–Binet: expand `Π_i Σ_k A i k B k (σ i)` into a
+  sum over all functions `g` (`prod-sum`), swap the sums (`SumFun-∑`), get `Σ_g (Π_i A i (g i)) · det (rows g of B)`.
+  Non-injective `g` give two equal rows, so 0 (`det-equal-rows`: pair `σ` with `σ ∘ (i j)`, so `S ≡ -S`).
+  The rest is a sum over `Sₙ` (`SumFun-inj`, through `∑Perm-rec`), and `det-rows-perm` finishes it.
+* `S/A≅ℤ/2` uses the library's quotient group by the kernel of `sgnHom`. That kernel is `Aₙ`
+  (`ker≃Alt`, with the Stage 16 `Alt`); the carrier map is `[ σ ] ↦ not (sgn σ)`.
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
@@ -683,16 +720,12 @@ sierpBool-WLPO  : (lub operation on chains in Bool with false ≤ true)
 * A numeric count `9! / 2` of the solvable boards: Stage 15 gives `Board ≃ Solv ⊎ Solv`, but
   `Board` is not identified with a finite set of size `9!` here.
 * Shortest solutions or a bound on the number of moves for the 8-puzzle.
-* Other board sizes such as the 15-puzzle (only the 3×3 board is formalised), and `sgn`
-  packaged as a `GroupHom` into `ℤ/2`.
-* For general (non-permutation) matrices: `det (A ·ₘ B) ≡ det A · det B`, `det (Aᵀ) ≡ det A`,
-  multilinearity, or row operations. Stage 16 proves these only for permutation matrices, and
-  has no reindexing lemma for `∑Perm` under a bijection of `Sₙ` (only `∑-single`).
-* `Sₙ / Aₙ ≃ ℤ/2` as groups: Stage 16 gives a bijection of sets `Perm n / SameSign ≃ Bool` and
-  shows it carries `∘` to `⊕`, but defines no group structure on the quotient and no `GroupHom`.
-* That the Leibniz `det` is the unique alternating multilinear normalised form; and the numeric
-  count `n! / 2` of `Aₙ` (Stage 16 gives `Perm n ≃ Alt ⊎ Alt`, and `Perm n ≃ Fin (n !)` via
-  `enum`, but does not divide).
+* Other board sizes such as the 15-puzzle (only the 3×3 board is formalised).
+* Multilinearity in a row and row operations for general matrices, Laplace expansion, and that the
+  Leibniz `det` is the unique alternating multilinear normalised form (Stage 18 proves
+  `det (Aᵀ)`, `det (A ·ₘ B)`, the alternating property and the row-permutation rule, but not
+  multilinearity as a separate statement).
+* Determinants over a general commutative ring (only ℤ here).
 * Domain theory beyond Stage 17: directed (rather than ω-chain) sups, dcpos, algebraic or continuous
   domains, function-space cpos of continuous maps, the partiality monad or guarded recursion, and
   any concrete lfp computation.
