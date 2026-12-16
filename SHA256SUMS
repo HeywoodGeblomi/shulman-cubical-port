@@ -3,7 +3,7 @@ e4c2c152e2a2f6b198bfd357f56890fc7a096f9a131b8a0bba25de779d975d7f  ./build_all.sh
 924a7e56e9e282296f577a87b9fccc6a565b3ac51efa64c88abd77826eba1468  ./run-negcontrols-n6.sh
 9ff74371958023aa2305b9715c1df668632f85b12777af7638ce75ece0286f10  ./run-negcontrols.sh
 d7a3d2cf919b70d3819ce4c1c4f5216b06b092b606138564c1934fbddeef465d  ./shulman-cubical-port.agda-lib
-b89447b80d339861259c82b00653b0262d44705657ec60708d6c805c0cc4ca99  ./src/Everything.agda
+9c388c9126ecc6bb37a1b0463a7b1b5c53c6cdf3bea3938d856467d72892e15b  ./src/Everything.agda
 60775f30bf55da51be4b611365fce6696c78a2cb7846f432bd218b07001a6c51  ./src/NegControls/N1WrongSplitting.agda
 0dac5bfe092ccff54f026d30626bea9a21ed9ec9c6506499b8f40fb613dcfe1f  ./src/NegControls/N2Postulate.agda
 c5a37e52c1825e0031ae0ec4779ed7784264877f8dbed6920eb19b542b3f4e68  ./src/NegControls/N3FalseCoherence.agda
@@ -27,9 +27,9 @@ c6b1d25e36eaa6b4497de972358808adb26f9d3859a4fe3e5255587f63111909  ./src/Port/Tes
 4916fef3fcd3ef076e33d1bb141bde7a95a4800ede8c540859f033be855ea2f2  ./ci/check-forbidden.sh
 3fa67259cc66fb49445d40a58a4f92d6955d55eb2c3ccf71b32bea1b4e84dd07  ./ci/check_forbidden.py
 166efaffddf38dcf749e1aa97bca3ace3a5f2a77cb9249809c5e150504208782  ./ci/check-neg-logs.sh
-1f9770de69c4b9db8cb33bd0f0790eeed5db3642da23b48db641de52e43d4141  ./src/SortSpec/All.agda
+29696e1bb5e83290025843b8978efa11bbb0cbf7ac7d0e79eeb3e8d967fd70d3  ./src/SortSpec/All.agda
 526cffce60d7daae91b7e3c04ba9a3a7b62fc61679646a16abdc67652963d881  ./src/SortSpec/BAut.agda
-4482a2c7e83f39c3796dde9ebdd1b873373a1bcf6f3f2d714c1c22bd5944873b  ./src/SortSpec/README.md
+777adb1afc46f137dca6a0e31b3b1564d6fef52dc16e33dc6fd7ec710ef0ead5  ./src/SortSpec/README.md
 b62fdd326327ed7806b2ce62cf2f1f7b1e324c0f23f3359919597596afc47710  ./src/SortSpec/Stage1.agda
 adb3a7f2e19560e7ebc1c28704f09358c48e4ef5b5a2d5a04aa931de2a8ff9fd  ./src/SortSpec/Stage2.agda
 762e46f11c4b309a8e0ff075801408195fc0ee76667d0694bf4653551c05d53d  ./src/SortSpec/Stage3.agda
@@ -46,3 +46,4 @@ bb42fc740a81703c89046293424603ca151c1e163d350c75c3bb5df2c82a3f63  ./src/SortSpec
 faeb32af658664794d8f438ca22db9e259b5592f01aeb3e22b21d7c49e3fb0bb  ./src/SortSpec/Stage14.agda
 f5b7da8a0b345b154cc764078ac5924089587f309f6b3532647f6d1cc9a7d434  ./src/SortSpec/Stage15.agda
 8a3af936f47ceafeaf528c0f0ee4de1ee579a282b53a53321af0869b83356459  ./src/SortSpec/Stage16.agda
+2728d03880162b325e263da557f410ef0aca27ed1a1a5da49ba10466f9581c17  ./src/SortSpec/Stage17.agda

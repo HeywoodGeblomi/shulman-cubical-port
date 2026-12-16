@@ -22,7 +22,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage14.agda` | Sign of a permutation (`par ∘ inv`): a homomorphism to ℤ/2, every adjacent transposition and every transposition `(a b)` is odd (with the explicit odd-length word); the 8-puzzle parity invariant, so a board with tiles 7 and 8 exchanged is unreachable. |
 | `Stage15.agda` | The 8-puzzle converse: every board whose sign matches the colour of the blank's cell is reachable from the solved board (`solvable`), so the Stage 14 invariant is exactly solvability (`solvable-iff`, `solvable-≃`); exactly half of the boards are solvable (`half`, `board≃2×Solv`). |
 | `Stage16.agda` | The sign is the determinant: permutation matrices `P σ` over ℤ, the Leibniz determinant summed over an explicit enumeration `Fin (n !) ≃ Perm n`, `det (P σ) ≡ ±1` by `sgn σ` (`det-perm`), multiplicativity (`det-perm-comp`, `P-mult`, `det-mult-perm`); the alternating group `Aₙ = ker sgn` is a normal subgroup of index 2 (`alt-normal`, `Alt≃Odd`, `Perm≃Alt⊎Alt`, `S/A≃Bool`); Cayley `Sₙ ↪ S_{n!}`. |
-| `All.agda` | Imports Stage1 to Stage16. |
+| `Stage17.agda` | Constructive domain theory starter: posets, ω-chains, ω-cpos with a chosen chain-sup operation, Scott-continuous maps; Kleene's least fixed point theorem (`lfp-fix`, `lfp-least`, `lfp-unique`) and Scott induction; the pointwise cpo, the lifting cpo `𝓛 A` of a set, and a WLPO no-go for the Bool Sierpiński order. |
+| `All.agda` | Imports Stage1 to Stage17. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -633,6 +634,46 @@ cayleyFin-inj      : cayleyFin σ ≡ cayleyFin σ' → σ ≡ σ'              
   for `sgn`, stated on the set quotient by "same sign", which `coset-iff` identifies with "same
   left coset of `Aₙ`".
 
+Stage 17 (`SortSpec.Stage17`): a constructive starter on ω-cpos and Kleene's fixed point theorem.
+Independent of the earlier stages.
+
+```agda
+record PosetOn ℓ' D      -- _⊑_ proposition-valued, reflexive, transitive, antisymmetric; D a set
+Chain P = Σ (ℕ → D) (λ c → (n : ℕ) → c n ⊑ c (suc n))
+chain-≤        : (c : Chain P) → Σ[ k ∈ ℕ ] k + n ≡ m → fst c n ⊑ fst c m
+
+record ωCPO ℓ ℓ'         -- Carrier, pos, bot, bot-least, ⨆ : Chain pos → Carrier, ⨆-ub, ⨆-least
+isContinuous D E f = Σ[ m ∈ isMonotone D E f ] ((c : Chain _) → f (⨆ c) ≡ ⨆ (mapChain D E f m c))
+isPropIsContinuous, continuous-from-⊑, id-continuous, const-continuous, ∘-continuous
+
+-- Kleene D, for f monotone (fm) or continuous (fc = (fm , _)):
+lfp f fm        = ⨆ (kleeneChain f fm)        -- ⨆ₙ fⁿ(⊥)
+lfp-least       : (x : Carrier) → f x ⊑ x → lfp f fm ⊑ x          -- Park induction, monotone f
+lfp-post        : lfp f fm ⊑ f (lfp f fm)
+lfp-fix         : f (lfp f fm) ≡ lfp f fm                          -- continuous f
+lfp-leastFix    : f x ≡ x → lfp f fm ⊑ x
+lfp-unique      : f y ≡ y → ((x : Carrier) → f x ⊑ x → y ⊑ x) → y ≡ lfp f fm
+scott-induction : (Q : Carrier → Type ℓ'') → Q bot → ((c : Chain pos) → ((n : ℕ) → Q (fst c n)) → Q (⨆ c))
+                  → ((x : Carrier) → Q x → Q (f x)) → Q (lfp f fm)
+
+Πωcpo X D       : ωCPO                                   -- pointwise order and sups
+Lifting.𝓛-ωcpo  : isSet A → ωCPO (ℓ-suc ℓ) ℓ           -- 𝓛 A = Σ[ P ∈ hProp ℓ ] (⟨ P ⟩ → A)
+Lifting.η𝓛-inj  : η𝓛 a ≡ η𝓛 b → a ≡ b
+sierpBool-WLPO  : (lub operation on chains in Bool with false ≤ true)
+                  → (c : ℕ → Bool) → monotone c → ((n : ℕ) → c n ≡ false) ⊎ ¬ ((n : ℕ) → c n ≡ false)
+```
+
+* Constructivity is the point. An ω-cpo carries its chain-sup `⨆` as an operation (structure), not
+  as a proof that a least upper bound merely exists. No excluded middle, choice or impredicativity is
+  used, and chains are indexed by ℕ, so everything stays at the levels of the carrier and its order.
+* `lfp-least` and `lfp-post` need only monotonicity; `lfp-fix` uses continuity, as in Kleene's theorem.
+* In `𝓛 A` an element is a proposition (where it is defined) with a value there. The sup of a chain
+  is defined on `∥ Σ ℕ Pₙ ∥₁` and its value is glued with `rec→Set`, which is legitimate because
+  the defined stages of a chain agree; antisymmetry is univalence for propositions (`ua→`).
+* `sierpBool-WLPO` shows why `𝓛` is needed: a sup operation on the two-point order on `Bool`
+  would decide whether any monotone binary sequence is constantly false (WLPO). `𝓛 Unit` (propositions
+  under implication) is the constructive Sierpiński domain.
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
@@ -652,4 +693,7 @@ cayleyFin-inj      : cayleyFin σ ≡ cayleyFin σ' → σ ≡ σ'              
 * That the Leibniz `det` is the unique alternating multilinear normalised form; and the numeric
   count `n! / 2` of `Aₙ` (Stage 16 gives `Perm n ≃ Alt ⊎ Alt`, and `Perm n ≃ Fin (n !)` via
   `enum`, but does not divide).
+* Domain theory beyond Stage 17: directed (rather than ω-chain) sups, dcpos, algebraic or continuous
+  domains, function-space cpos of continuous maps, the partiality monad or guarded recursion, and
+  any concrete lfp computation.
 * Closed evaluation of `sgn` by `refl`: `inv` is opaque, so concrete signs go through the lemmas.
