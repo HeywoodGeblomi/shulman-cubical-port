@@ -9,7 +9,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage1.agda` | Totally ordered n-element types are contractible; constructive `sort`. |
 | `Stage2.agda` | Bins equivalence for k bins of fixed sizes. |
 | `Stage3.agda` | All compositions at once: k-coloured n-element types split as a composition of n plus one BAut per bin. |
-| `All.agda` | Imports Stage1, Stage2 and Stage3. |
+| `Stage4.agda` | Bin-sort, prefix-sum slices, commuting square iff monotone, coset representatives (e_sort- vs e_in-relative). |
+| `All.agda` | Imports Stage1, Stage2, Stage3 and Stage4. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -103,6 +104,83 @@ The colour profile (sizes, sum, mere fiber equivalences) is a proposition by `fi
 adding it is an equivalence; then regroup by composition, transport along
 `totalSum ns ≡ n`, and apply Stage 2's `binsEquiv` in each summand. Empty bins allowed.
 
+Stage 4 (`SortSpec.Stage4`). `srt` is Stage 1's `sort` behind an `opaque` wrapper
+(`srt≡sort : srt Z T ≡ sort Z T`, proved by `refl` inside the block), so nothing is proved by
+evaluating `sort`; everything goes through `sort-pres` / `sort-unique`.
+
+(1) Prefix-sum slices, for `ns : Fin k → ℕ` and `p : totalSum ns ≡ n` (module `Slices ns p`):
+
+```agda
+offset : (ns : Fin k → ℕ) → Fin k → ℕ          -- offset ns i = Σ_{j<i} ns j
+offset-step : toℕ i < toℕ j → offset ns i + ns i ≤ offset ns j
+sliceEquiv : (Σ[ i ∈ Fin k ] Fin (ns i)) ≃ Fin n
+sl i r = equivFun sliceEquiv (i , r)
+toℕ-sl : toℕ (sl i r) ≡ offset ns i + toℕ r
+sl-lower : offset ns i ≤ toℕ (sl i r)
+sl-upper : toℕ (sl i r) < offset ns i + ns i
+sl-inj : sl i r ≡ sl i r' → r ≡ r'
+sl-disjoint : sl i r ≡ sl j r' → i ≡ j
+sl-cover : (u : Fin n) → Σ[ i ∈ Fin k ] Σ[ r ∈ Fin (ns i) ] sl i r ≡ u
+```
+
+Coset conditions on `f g : Fin n → Fin n`:
+
+```agda
+IncOnSlices f   = ∀ i r r' → toℕ r < toℕ r' → toℕ (f (sl i r)) < toℕ (f (sl i r'))       -- left coset form
+SlicesInOrder g = ∀ u v i r r' → g u ≡ sl i r → g v ≡ sl i r' → toℕ u < toℕ v → toℕ r < toℕ r'  -- right coset form
+inc→inOrder : (∀ u → f (g u) ≡ u) → IncOnSlices f → SlicesInOrder g
+inOrder→inc : (∀ s → g (f s) ≡ s) → SlicesInOrder g → IncOnSlices f
+```
+
+(2)–(4), module `BinSort Z T b` with `Z : BAut (Fin n)`, `T : LinOrd ⟨ Z ⟩`, `b : ⟨ Z ⟩ → Fin k`:
+
+```agda
+lexOrd : LinOrd ⟨ Z ⟩     -- x ⊑L y = (toℕ (b x) < toℕ (b y)) ⊎ ((toℕ (b x) ≡ toℕ (b y)) × x ≤ y)
+e-sort     = srt Z T
+e-bin-sort = srt Z lexOrd                 -- (2)
+Monotone   = ∀ x y → x ≤ y → b x ≤F b y
+Contiguous = ∀ x y z → x ≤ y → y ≤ z → b x ≡ b z → b y ≡ b x
+square : (e-bin-sort ≡ e-sort) ≃ Monotone  -- (3)
+mono→contig : Monotone → Contiguous
+σ u = equivFun e-sort (invEq e-bin-sort u)
+τ u = equivFun e-bin-sort (invEq e-sort u)
+```
+
+and, for a composition (`module Placement ns p h`, `h : ∀ i → ∥ fiber b i ≃ Fin (ns i) ∥₁`, as
+produced by Stage 3), with `rank i = srt (fiber b i , …) (T restricted)`:
+
+```agda
+place≡binSort  : place ≡ e-bin-sort       -- place = sort each fibre by T, put it in slice i
+binSort-place  : equivFun e-bin-sort x ≡ sl (b x) (equivFun (rank (b x)) (x , refl))   -- (2)
+binSort-offset : toℕ (equivFun e-bin-sort x) ≡ offset ns (b x) + toℕ (equivFun (rank (b x)) (x , refl))
+binSort-inSlice : offset ns (b x) ≤ toℕ (e-bin-sort x) < offset ns (b x) + ns (b x)
+σ-inc     : IncOnSlices σ       -- (4) e-sort ∘ e-bin-sort⁻¹ increasing on every slice
+τ-inOrder : SlicesInOrder τ     -- (4) e-bin-sort ∘ e-sort⁻¹, right-coset form
+```
+
+(3) counterexample (`Fin 2`, standard order, `b = swap2`, two singleton bins):
+`swap-contiguous : Contiguous`, `swap-notMonotone : ¬ Monotone`,
+`swap-noSquare : ¬ (e-bin-sort ≡ e-sort)`. So contiguous bins are strictly weaker than monotone.
+
+(5), module `Framed Z T b e-in`, `e-in : ⟨ Z ⟩ ≃ Fin n` (input framing):
+
+```agda
+π u = equivFun (srt Z T) (invEq e-in u)                   -- framed permutation
+inOrd : LinOrd ⟨ Z ⟩                                      -- x ⊑ y = e-in x ≤F e-in y
+sort-inOrd : srt Z inOrd ≡ e-in
+e-stable = srt Z (lexOrd for (b x , e-in x))              -- stable bin-sort
+stable-inc     : IncOnSlices   (λ u → equivFun e-in (invEq e-stable u))
+stable-inOrder : SlicesInOrder (λ u → equivFun e-stable (invEq e-in u))
+tieFails         : ¬ IncOnSlices   (λ u → equivFun swap2≃ (invEq e-bin-sort u))   -- n = 2, k = 1
+tieFails-inOrder : ¬ SlicesInOrder (λ u → equivFun e-bin-sort (invEq swap2≃ u))
+```
+
+The coset statements are relative to a reference: `σ-inc`/`τ-inOrder` are relative to `e-sort`;
+`stable-inc`/`stable-inOrder` are relative to `e-in`. The T-tie bin-sort is in general **not**
+the e-in-relative representative: `tieFails` (one bin of size 2, `T` standard, `e-in` = swap)
+shows it fails both coset forms. The stable bin-sort, which breaks ties by the order pulled back
+from `e-in`, satisfies both. No surjectivity (`ns i > 0`) is assumed anywhere.
+
 ## Not proved here
 
 * The correspondence with Grassmannians or partial flag varieties through the coset
@@ -111,4 +189,10 @@ adding it is an equivalence; then regroup by composition, transport along
   in a fiber over `baseBAut` once an input framing `Z ≃ Fin n` is fixed. No Agda statement
   here mentions it.
 * Any positroid or amplituhedron cell readout.
-* Stability and minimal-length coset representatives.
+* Coxeter-length minimality. Stage 4 proves "increasing on every slice" (`IncOnSlices`,
+  `SlicesInOrder`), which is the standard combinatorial characterisation of the minimal-length
+  representative of a left coset in `S_n / ∏ S_{n_i}` (respectively a right coset in
+  `∏ S_{n_i} \ S_n`). Inversion counts, Coxeter length and the minimality theorem itself are
+  not formalised.
+* That `IncOnSlices` determines a unique element per coset (uniqueness of the coset representative).
+* Surjectivity onto non-empty bins (`ns i > 0`); it is a separate hypothesis and is not used.
