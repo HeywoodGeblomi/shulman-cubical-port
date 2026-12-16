@@ -17,7 +17,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage9.agda` | Matsumoto's theorem: reduced words for the same permutation are connected by commutation and braid moves alone. |
 | `Stage10.agda` | Exchange (left and right) and deletion properties; every word has a reduced subword with the same evaluation; the ±1 length step for `sᵢ · w`. |
 | `Stage11.agda` | Surjective colourings: surjective iff every bin is non-empty; k-coloured n-element types with a surjective colouring split as a composition of n into k positive parts plus one BAut per bin (ordered set partitions). |
-| `All.agda` | Imports Stage1 to Stage11. |
+| `Stage12.agda` | Exchange with an explicit index: the deleted letter is a position `j : Fin (length ws)` computed by a proof-free function (`exchIdxL`, `exchIdxR`), left and right. |
+| `All.agda` | Imports Stage1 to Stage12. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -400,7 +401,7 @@ reducedSubword : (ws : Word n) → Σ[ v ∈ Word n ] SubW ws v × Reduced v × 
 * `exchangeL` is `strongDel` at `(i, i+1)`; the descent comes from Stage 6's `inv-up`/`inv-down`,
   and `ws'` is reduced by counting length. `exchangeR` follows by reversal (`evalW-rev`).
 * `deletion` and `reducedSubword` iterate the exchange step (fuel on length, no `TERMINATING`).
-* The deleted letter is given as a `OneDel` proof, not as an explicit index.
+* The deleted letter is given as a `OneDel` proof here; Stage 12 names it by an explicit index.
 
 Stage 11 (`SortSpec.Stage11`): non-empty bins. `AllPos ns = (i : Fin k) → 0 < ns i`;
 `isSurjection` is the library's (`(b : B) → ∥ fiber f b ∥₁`).
@@ -432,6 +433,43 @@ decSurj   : (n k : ℕ) (Z : BAut (Fin n)) (f : ⟨ Z ⟩ → Fin k) → Dec (is
 * `surjAllBins` is `Σ-cong-equiv` along Stage 3's `allBins` with that fiberwise equivalence,
   then a regrouping. The right side is the ordered set partitions of an n-element type into
   k non-empty blocks.
+
+Stage 12 (`SortSpec.Stage12`): exchange with an explicit index. `delAt ws j` is `ws` with letter
+`j : Fin (length ws)` deleted. `firstHit ws a b` walks along `ws` carrying `(a , b)`: at `s_h` it stops
+if `(a , b) = (h , h+1)` and otherwise moves to `(s_h a , s_h b)`. It is Stage 10's `strongDel`
+recursion with the proofs removed, so the index evaluates on closed words.
+
+```agda
+delAt        : (ws : Word n) → Fin (length ws) → Word n
+delAt-OneDel : (ws : Word n) (j : Fin (length ws)) → OneDel ws (delAt ws j)
+delIdx-spec  : (d : OneDel ws ws') → delAt ws (delIdx d) ≡ ws'
+
+firstHit : (ws : Word n) → Fin n → Fin n → Maybe (Fin (length ws))
+exchIdxL : Gen n → (ws : Word n) → Maybe (Fin (length ws))
+exchIdxL g ws = firstHit ws (posL g) (posR g)
+exchIdxR : (ws : Word n) → Gen n → Maybe (Fin (length ws))
+exchIdxR ws g = map-Maybe (unrevIdx ws) (exchIdxL g (rev ws))
+
+strongDelIdx : (ws : Word n) (a b : Fin n) → toℕ a < toℕ b → toℕ (evW ws b) < toℕ (evW ws a)
+  → Σ[ j ∈ Fin (length ws) ] (firstHit ws a b ≡ just j) × SwapAt (evW (delAt ws j)) (evW ws) a b
+exchangeDscIdx : (g : Gen n) (ws : Word n) → Dsc (evalW ws) g
+  → Σ[ j ∈ Fin (length ws) ] (exchIdxL g ws ≡ just j) × (evalW (g ∷ ws) ≡ evalW (delAt ws j))
+exchangeIdxL : (g : Gen n) (ws : Word n) → Reduced ws → ¬ Reduced (g ∷ ws)
+  → Σ[ j ∈ Fin (length ws) ] (exchIdxL g ws ≡ just j)
+      × (evalW (g ∷ ws) ≡ evalW (delAt ws j)) × Reduced (delAt ws j)
+exchangeIdxR : (ws : Word n) (g : Gen n) → Reduced ws → ¬ Reduced (ws ∷ʳ g)
+  → Σ[ j ∈ Fin (length ws) ] (exchIdxR ws g ≡ just j)
+      × (evalW (ws ∷ʳ g) ≡ evalW (delAt ws j)) × Reduced (delAt ws j)
+exchIdxL-nothing : (g : Gen n) (ws : Word n) → Reduced ws → exchIdxL g ws ≡ nothing → Reduced (g ∷ ws)
+```
+
+* The `Σ` in the exchange theorems is pinned down by `exchIdxL g ws ≡ just j`: the index is
+  the value of the function, not an arbitrary witness.
+* `exchangeIdxR` mirrors the left index on `rev ws` by `unrevIdx ws j = length ws ∸ suc j`
+  (`unrevIdx-spec : delAt ws (unrevIdx ws j) ≡ rev (delAt (rev ws) j)`).
+* Closed check by `refl` in S_3 with `w₀ = s₁ s₀ s₁`: `exchIdxL s₀ w₀ ≡ just 2` (leaving `s₁ s₀`) and
+  `exchIdxR w₀ s₀ ≡ just 0` (leaving `s₀ s₁`).
+* The converse of `exchIdxL-nothing` (an ascent gives `nothing`) is not proved.
 
 ## Not proved here
 
