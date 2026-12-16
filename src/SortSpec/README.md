@@ -20,7 +20,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage12.agda` | Exchange with an explicit index: the deleted letter is a position `j : Fin (length ws)` computed by a proof-free function (`exchIdxL`, `exchIdxR`), left and right. |
 | `Stage13.agda` | Right cosets `W π`: the `SlicesInOrder` representative is unique (`uniqueRepR`), and every right coset has exactly one (`cosetsR≃repsR`); `W \ S_n ≃ S_n / W` by inversion, so the bin fibre over `baseBAut` is also the right coset space. |
 | `Stage14.agda` | Sign of a permutation (`par ∘ inv`): a homomorphism to ℤ/2, every adjacent transposition and every transposition `(a b)` is odd (with the explicit odd-length word); the 8-puzzle parity invariant, so a board with tiles 7 and 8 exchanged is unreachable. |
-| `All.agda` | Imports Stage1 to Stage14. |
+| `Stage15.agda` | The 8-puzzle converse: every board whose sign matches the colour of the blank's cell is reachable from the solved board (`solvable`), so the Stage 14 invariant is exactly solvability (`solvable-iff`, `solvable-≃`); exactly half of the boards are solvable (`half`, `board≃2×Solv`). |
+| `All.agda` | Imports Stage1 to Stage15. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -546,15 +547,49 @@ swap78-unreachable : ¬ Reachable solved swap78   -- swap78 = sE (7 , _): tiles 
   `(a c) = s_a ∘ (a+1 c) ∘ s_a` (`trE-conj`, from the ℕ-level `conjℕ`). The word has length `2d + 1`.
 * The colour flips on every edge because each slide moves the blank one row or one column.
 
+Stage 15 (`SortSpec.Stage15`): the converse of the 8-puzzle invariant. Boards, moves, `Reachable`,
+`sgn` and `invar` are Stage 14's. No search over the `9!/2` states happens inside Agda.
+
+```agda
+reach-sym    : Reachable τ₀ τ → Reachable τ τ₀
+reach-right  : (ρ : Board) → equivFun ρ fzero ≡ fzero → Reachable τ₀ τ₁ → Reachable (compEquiv ρ τ₀) (compEquiv ρ τ₁)
+runW-reach   : (τ : Board) (b : ℕ) → Reachable τ₀ τ → blankAt τ ≡ b → (es : List Edge) → okFrom b es ≡ true → Reachable τ₀ (runW τ es)
+cycReach     : … → 3 ≤ k → 1 ≤ p → p < k → Reachable solved (cyc k p …)   -- cell 3-cycle p → k → qOf p → p
+sortLoop     : (d : ℕ) → 3 + d ≤ 9 → (τ : Board) → Home τ → FixFrom (3 + d) τ → Σ[ τ' ∈ Board ] Reachable τ τ' × Home τ' × FixFrom 3 τ'
+endgame      : (τ : Board) → Home τ → FixFrom 3 τ → sgn τ ≡ false → τ ≡ solved
+
+solvable     : (τ : Board) → sgn τ ≡ cellColour (blankAt τ) → Reachable solved τ
+solvable-iff : (τ : Board) → (Reachable solved τ → sgn τ ≡ cellColour (blankAt τ)) × (sgn τ ≡ cellColour (blankAt τ) → Reachable solved τ)
+solvable-≃   : (τ : Board) → ∥ Reachable solved τ ∥₁ ≃ (sgn τ ≡ cellColour (blankAt τ))
+
+half         : Solv ≃ Unsolv          -- Solv = Σ τ , invar τ ≡ false;  Unsolv = Σ τ , invar τ ≡ true
+board-split  : Board ≃ (Solv ⊎ Unsolv)
+board≃2×Solv : Board ≃ (Solv ⊎ Solv)
+Solv≃Reach   : Solv ≃ (Σ[ τ ∈ Board ] ∥ Reachable solved τ ∥₁)
+```
+
+* Moves are left composition by a cell swap and their legality depends only on where the blank
+  is, so precomposing with a tile relabelling that fixes the blank tile preserves reachability
+  (`reach-right`). Every slide is its own inverse (`undo`), so `Reachable` is symmetric.
+* The blank is walked home to cell 0 (`walkHome`). Then cells 8, 7, …, 3 are filled in turn: tile
+  `k` sits on some cell `p` with `1 ≤ p ≤ k` (`tileRange`), and if `p < k` one cell 3-cycle
+  `p → k → q → p` with `q ∈ {1, 2}` puts it home without disturbing cells 0 and `k+1 … 8`. Each
+  of the 27 cycles needed is a fixed blank loop (at most 22 slides, found by breadth-first search
+  outside Agda) whose legality and action are checked by evaluation on naturals (`cycReach`).
+* With cells 0 and 3 … 8 fixed, the board is the identity or the transposition `(1 2)`; the
+  invariant makes the sign even, so it is the identity (`endgame`).
+* Relabelling tiles 7 and 8 keeps the blank and flips the sign, so it swaps the solvable and
+  unsolvable boards (`half`); with `board-split` the boards are two copies of the solvable ones.
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
   the coset set `S_n / ∏ S_{n_i}` (`binsFiber≃cosets`, `Grass2.grassmannian`). Nothing here
   mentions Gr(a, n), Schubert cells or flag varieties themselves.
 * Any positroid or amplituhedron cell readout.
-* The converse for the 8-puzzle: that every board with `invar τ ≡ invar solved` is reachable,
-  and the count that exactly half of the `9!` boards are reachable. Only the invariant
-  (necessity) is proved.
+* A numeric count `9! / 2` of the solvable boards: Stage 15 gives `Board ≃ Solv ⊎ Solv`, but
+  `Board` is not identified with a finite set of size `9!` here.
+* Shortest solutions or a bound on the number of moves for the 8-puzzle.
 * Other board sizes such as the 15-puzzle (only the 3×3 board is formalised), and `sgn`
   packaged as a `GroupHom` into `ℤ/2`.
 * Closed evaluation of `sgn` by `refl`: `inv` is opaque, so concrete signs go through the lemmas.
