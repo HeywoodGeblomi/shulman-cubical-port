@@ -21,7 +21,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage13.agda` | Right cosets `W π`: the `SlicesInOrder` representative is unique (`uniqueRepR`), and every right coset has exactly one (`cosetsR≃repsR`); `W \ S_n ≃ S_n / W` by inversion, so the bin fibre over `baseBAut` is also the right coset space. |
 | `Stage14.agda` | Sign of a permutation (`par ∘ inv`): a homomorphism to ℤ/2, every adjacent transposition and every transposition `(a b)` is odd (with the explicit odd-length word); the 8-puzzle parity invariant, so a board with tiles 7 and 8 exchanged is unreachable. |
 | `Stage15.agda` | The 8-puzzle converse: every board whose sign matches the colour of the blank's cell is reachable from the solved board (`solvable`), so the Stage 14 invariant is exactly solvability (`solvable-iff`, `solvable-≃`); exactly half of the boards are solvable (`half`, `board≃2×Solv`). |
-| `All.agda` | Imports Stage1 to Stage15. |
+| `Stage16.agda` | The sign is the determinant: permutation matrices `P σ` over ℤ, the Leibniz determinant summed over an explicit enumeration `Fin (n !) ≃ Perm n`, `det (P σ) ≡ ±1` by `sgn σ` (`det-perm`), multiplicativity (`det-perm-comp`, `P-mult`, `det-mult-perm`); the alternating group `Aₙ = ker sgn` is a normal subgroup of index 2 (`alt-normal`, `Alt≃Odd`, `Perm≃Alt⊎Alt`, `S/A≃Bool`); Cayley `Sₙ ↪ S_{n!}`. |
+| `All.agda` | Imports Stage1 to Stage16. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -581,6 +582,57 @@ Solv≃Reach   : Solv ≃ (Σ[ τ ∈ Board ] ∥ Reachable solved τ ∥₁)
 * Relabelling tiles 7 and 8 keeps the blank and flips the sign, so it swaps the solvable and
   unsolvable boards (`half`); with `board-split` the boards are two copies of the solvable ones.
 
+Stage 16 (`SortSpec.Stage16`): the sign as a determinant, and the alternating group. `sgn`,
+`sgn-comp` and `sgn-gen` are Stage 14's. Matrices are `Fin n → Fin n → ℤ` (cubical's `ℤ`).
+
+```agda
+enum               : (n : ℕ) → Fin (n !) ≃ Perm n                      -- library Lehmer code, inverted
+∑-single           : (m : ℕ) (f : Fin m → ℤ) (k₀ : Fin m) → ((k : Fin m) → ¬ k ≡ k₀ → f k ≡ 𝟘) → ∑ m f ≡ f k₀
+∑Perm-single       : (n : ℕ) (f : Perm n → ℤ) (σ₀ : Perm n) → ((τ : Perm n) → ¬ τ ≡ σ₀ → f τ ≡ 𝟘) → ∑Perm n f ≡ f σ₀
+
+P σ i j            = δ (equivFun σ i) j
+det M              = ∑Perm n (λ τ → signℤ τ ·ℤ ∏ n (λ i → M i (equivFun τ i)))      -- signℤ τ = signB (sgn τ) ∈ {1, -1}
+
+det-perm           : (σ : Perm n) → det (P σ) ≡ signℤ σ
+det-perm-comp      : (σ τ : Perm n) → det (P (compEquiv τ σ)) ≡ det (P σ) ·ℤ det (P τ)
+P-mult             : (σ τ : Perm n) → P σ ·ₘ P τ ≡ P (compEquiv σ τ)
+det-mult-perm      : (σ τ : Perm n) → det (P σ ·ₘ P τ) ≡ det (P σ) ·ℤ det (P τ)
+det-id             : det 𝟙ₘ ≡ 𝟙
+P-transpose        : (σ : Perm n) → (P σ) ᵀ ≡ P (invEquiv σ)
+det-transpose-perm : (σ : Perm n) → det ((P σ) ᵀ) ≡ det (P σ)
+
+Alt≡ker            : Alt ≡ fiber sgn false                    -- Alt = Σ σ , sgn σ ≡ false
+sgn-inv            : (σ : Perm n) → sgn (invEquiv σ) ≡ sgn σ
+alt-comp           : sgn σ ≡ false → sgn τ ≡ false → sgn (compEquiv τ σ) ≡ false
+alt-inv            : sgn σ ≡ false → sgn (invEquiv σ) ≡ false
+alt-normal         : (τ : Perm n) → sgn σ ≡ false → sgn (conj τ σ) ≡ false     -- conj τ σ = τ ∘ σ ∘ τ⁻¹
+coset-iff          : (σ τ : Perm n) → (sgn σ ≡ sgn τ) ≃ (sgn (compEquiv τ (invEquiv σ)) ≡ false)
+Perm≃Alt⊎Odd       : Perm n ≃ (Alt ⊎ Odd)
+Alt≃Odd            : Alt {suc (suc m)} ≃ Odd {suc (suc m)}             -- σ ↦ σ ∘ (0 1)
+Perm≃Alt⊎Alt       : Perm (suc (suc m)) ≃ (Alt ⊎ Alt)
+sgn-fiber          : (b : Bool) → fiber sgn b ≃ Alt {suc (suc m)}
+S/A≃Bool           : (Perm (suc (suc m)) / SameSign) ≃ Bool            -- SameSign σ τ = sgn σ ≡ sgn τ
+sgn/-hom           : (σ τ : Perm n) → sgn/ [ compEquiv τ σ ] ≡ sgn/ [ σ ] ⊕ sgn/ [ τ ]
+
+cayley-hom         : (σ τ : Perm n) → cayley (compEquiv τ σ) ≡ compEquiv (cayley τ) (cayley σ)
+cayleyFin-hom      : (σ τ : Perm n) → cayleyFin (compEquiv τ σ) ≡ compEquiv (cayleyFin τ) (cayleyFin σ)
+cayleyFin-inj      : cayleyFin σ ≡ cayleyFin σ' → σ ≡ σ'                -- Sₙ ↪ S_{n!}
+```
+
+* The sum over `Sₙ` is an honest finite sum: `∑ (n !)` over `Fin (n !)`, pushed through the
+  equivalence `enum` (the library's `SumFin≃≃`), so every permutation is counted exactly once.
+  The only reindexing used is `∑-single` (a sum with one possibly non-zero term) transported
+  along `enum` (`∑Perm-single`).
+* In `det (P σ)` the `τ`-th product is `Π_i δ (σ i) (τ i)`. If `τ ≢ σ`, a decidable search over
+  `Fin n` finds an `i` with `σ i ≢ τ i`, so one factor is 0 (`diagProd-0`); for `τ = σ` every factor
+  is 1. So `det (P σ) = signℤ σ`, and multiplicativity is `sgn-comp` through
+  `signB (a ⊕ b) ≡ signB a · signB b`.
+* `Aₙ` is the fiber of `sgn` over `false`. Closure, inverses and normality follow from
+  `sgn-comp` and `sgn-inv`; composing with the adjacent transposition `(0 1)` swaps even and odd
+  (`Alt≃Odd`, the same move as Stage 15's `half`). `S/A≃Bool` is the first-isomorphism content
+  for `sgn`, stated on the set quotient by "same sign", which `coset-iff` identifies with "same
+  left coset of `Aₙ`".
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
@@ -592,4 +644,12 @@ Solv≃Reach   : Solv ≃ (Σ[ τ ∈ Board ] ∥ Reachable solved τ ∥₁)
 * Shortest solutions or a bound on the number of moves for the 8-puzzle.
 * Other board sizes such as the 15-puzzle (only the 3×3 board is formalised), and `sgn`
   packaged as a `GroupHom` into `ℤ/2`.
+* For general (non-permutation) matrices: `det (A ·ₘ B) ≡ det A · det B`, `det (Aᵀ) ≡ det A`,
+  multilinearity, or row operations. Stage 16 proves these only for permutation matrices, and
+  has no reindexing lemma for `∑Perm` under a bijection of `Sₙ` (only `∑-single`).
+* `Sₙ / Aₙ ≃ ℤ/2` as groups: Stage 16 gives a bijection of sets `Perm n / SameSign ≃ Bool` and
+  shows it carries `∘` to `⊕`, but defines no group structure on the quotient and no `GroupHom`.
+* That the Leibniz `det` is the unique alternating multilinear normalised form; and the numeric
+  count `n! / 2` of `Aₙ` (Stage 16 gives `Perm n ≃ Alt ⊎ Alt`, and `Perm n ≃ Fin (n !)` via
+  `enum`, but does not divide).
 * Closed evaluation of `sgn` by `refl`: `inv` is opaque, so concrete signs go through the lemmas.
