@@ -19,7 +19,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage11.agda` | Surjective colourings: surjective iff every bin is non-empty; k-coloured n-element types with a surjective colouring split as a composition of n into k positive parts plus one BAut per bin (ordered set partitions). |
 | `Stage12.agda` | Exchange with an explicit index: the deleted letter is a position `j : Fin (length ws)` computed by a proof-free function (`exchIdxL`, `exchIdxR`), left and right. |
 | `Stage13.agda` | Right cosets `W π`: the `SlicesInOrder` representative is unique (`uniqueRepR`), and every right coset has exactly one (`cosetsR≃repsR`); `W \ S_n ≃ S_n / W` by inversion, so the bin fibre over `baseBAut` is also the right coset space. |
-| `All.agda` | Imports Stage1 to Stage13. |
+| `Stage14.agda` | Sign of a permutation (`par ∘ inv`): a homomorphism to ℤ/2, every adjacent transposition and every transposition `(a b)` is odd (with the explicit odd-length word); the 8-puzzle parity invariant, so a board with tiles 7 and 8 exchanged is unreachable. |
+| `All.agda` | Imports Stage1 to Stage14. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -504,9 +505,56 @@ binsFiber≃cosetsR  : fiber (fst : Bins ns → BAut (Fin n)) baseBAut ≃ Grass
   because `RR→Rinv` sends right-coset relatedness to left-coset relatedness of the inverses.
 * The Stage 4 `τ = e-bin-sort ∘ e-sort⁻¹` is a `RepsR` element (`τ-inOrder`).
 
+Stage 14 (`SortSpec.Stage14`): the sign of a permutation and the 8-puzzle. `inv` is opaque, so every
+sign is computed through the Stage 6 step lemmas, never by normalising `inv`. Note that
+`compEquiv f g = g ∘ f`.
+
+```agda
+sgn       : (Fin n ≃ Fin n) → Bool               -- par (inv (equivFun w)); true = odd
+sgn-left  : sgn (compEquiv w (sE g)) ≡ not (sgn w)   -- s_g ∘ w
+sgn-right : sgn (compEquiv (sE g) w) ≡ not (sgn w)   -- w ∘ s_g
+sgn-word  : (ws : Word n) → sgn (evalW ws) ≡ par (length ws)
+sgn-comp  : (σ τ : Fin n ≃ Fin n) → sgn (compEquiv τ σ) ≡ sgn σ ⊕ sgn τ
+sgn-gen   : (g : Gen n) → sgn (sE g) ≡ true
+
+trE        : (a b : ℕ) → a < n → b < n → ¬ a ≡ b → Fin n ≃ Fin n   -- the transposition (a b)
+tWord      : (d a c : ℕ) → c ≡ suc (d + a) → c < n → Word n      -- s_a … s_{c-1} … s_a
+tWord-odd  : par (length (tWord d a c e hc)) ≡ true
+tWord-eval : evalW (tWord d a c e hc) ≡ trE a c ha hc ne
+trE-odd    : (a b : ℕ) (ha : a < n) (hb : b < n) (ne : ¬ a ≡ b) → sgn (trE a b ha hb ne) ≡ true
+```
+
+The 8-puzzle: a board is `τ : Fin 9 ≃ Fin 9` (tile ↦ cell, tile 0 is the blank). Cell `r · 3 + c` has
+colour `par (r + c)` (`cellColour`, read off by `rcOf`, with `rcOf-cell`). `Slide u v` is one of the
+twelve grid edges (`horiz`, `vert`); a `Move τ` is an edge with the blank at one end, and
+`doMove τ m = compEquiv τ (slideE s)` exchanges the contents of the two cells.
+
+```agda
+slideFacts  : Slide u v → (u < 9) × (v < 9) × (¬ u ≡ v) × (cellColour v ≡ not (cellColour u))
+sgn-move    : (τ : Board) (m : Move τ) → sgn (doMove τ m) ≡ not (sgn τ)
+blank-move  : (τ : Board) (m : Move τ) → cellColour (blankAt (doMove τ m)) ≡ not (cellColour (blankAt τ))
+invar τ     = sgn τ ⊕ cellColour (blankAt τ)
+reach-invar : Reachable τ₀ τ → invar τ ≡ invar τ₀
+unreachable : ¬ invar τ ≡ invar τ₀ → ¬ Reachable τ₀ τ
+reach-solved       : Reachable solved τ → sgn τ ≡ cellColour (blankAt τ)
+swap78-unreachable : ¬ Reachable solved swap78   -- swap78 = sE (7 , _): tiles 7 and 8 exchanged
+```
+
+* `sgn-comp` writes both permutations as words (Stage 6 `wordExists`), concatenates them
+  (Stage 8 `evalW-++`) and uses `sgn-word` with `par (a + b) ≡ par a ⊕ par b`.
+* `tWord-eval` is induction on the distance, using the conjugation
+  `(a c) = s_a ∘ (a+1 c) ∘ s_a` (`trE-conj`, from the ℕ-level `conjℕ`). The word has length `2d + 1`.
+* The colour flips on every edge because each slide moves the blank one row or one column.
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
   the coset set `S_n / ∏ S_{n_i}` (`binsFiber≃cosets`, `Grass2.grassmannian`). Nothing here
   mentions Gr(a, n), Schubert cells or flag varieties themselves.
 * Any positroid or amplituhedron cell readout.
+* The converse for the 8-puzzle: that every board with `invar τ ≡ invar solved` is reachable,
+  and the count that exactly half of the `9!` boards are reachable. Only the invariant
+  (necessity) is proved.
+* Other board sizes such as the 15-puzzle (only the 3×3 board is formalised), and `sgn`
+  packaged as a `GroupHom` into `ℤ/2`.
+* Closed evaluation of `sgn` by `refl`: `inv` is opaque, so concrete signs go through the lemmas.
