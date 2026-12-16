@@ -50,6 +50,7 @@ import Cubical.Data.Empty as ⊥
 import Cubical.Data.Sum as ⊎
 open import Cubical.Data.Sigma
 open import Cubical.Data.SumFin
+open import Cubical.Data.Unit using (Unit; tt)
 open import Cubical.Data.List using (List; []; _∷_; _++_; length; rev; _∷ʳ_)
 open import Cubical.Data.List.Properties using (rev-snoc; rev-rev)
 
@@ -72,10 +73,22 @@ data OneDel {n : ℕ} : Word n → Word n → Type where
   here  : (g : Gen n) (ws : Word n) → OneDel (g ∷ ws) ws
   there : (g : Gen n) {ws ws' : Word n} → OneDel ws ws' → OneDel (g ∷ ws) (g ∷ ws')
 
-data SubW {n : ℕ} : Word n → Word n → Type where
-  sub[] : SubW [] []
-  keep  : (g : Gen n) {ws ws' : Word n} → SubW ws ws' → SubW (g ∷ ws) (g ∷ ws')
-  skip  : (g : Gen n) {ws ws' : Word n} → SubW ws ws' → SubW (g ∷ ws) ws'
+-- SubW as a function into Type, by recursion on both words (no indexed matching)
+SubW : {n : ℕ} → Word n → Word n → Type
+SubW [] [] = Unit
+SubW [] (_ ∷ _) = ⊥.⊥
+SubW (g ∷ ws) [] = SubW ws []
+SubW (g ∷ ws) (h ∷ ws') = ((g ≡ h) × SubW ws ws') ⊎.⊎ SubW ws (h ∷ ws')
+
+sub[] : {n : ℕ} → SubW {n} [] []
+sub[] = tt
+
+keep : {n : ℕ} (g : Gen n) (ws ws' : Word n) → SubW ws ws' → SubW (g ∷ ws) (g ∷ ws')
+keep g ws ws' p = ⊎.inl (refl , p)
+
+skip : {n : ℕ} (g : Gen n) (ws ws' : Word n) → SubW ws ws' → SubW (g ∷ ws) ws'
+skip g ws [] p = p
+skip g ws (_ ∷ _) p = ⊎.inr p
 
 swℕ-fix : (i m : ℕ) → ¬ (m ≡ i) → ¬ (m ≡ suc i) → swℕ i m ≡ m
 swℕ-fix zero zero na nb = ⊥.rec (na refl)
@@ -94,18 +107,30 @@ module _ {n : ℕ} where
   OneDel-length (there g d) = cong suc (OneDel-length d)
 
   SubW-refl : (ws : Word n) → SubW ws ws
-  SubW-refl [] = sub[]
-  SubW-refl (g ∷ ws) = keep g (SubW-refl ws)
+  SubW-refl [] = sub[] {n}
+  SubW-refl (g ∷ ws) = keep g ws ws (SubW-refl ws)
 
   OneDel→SubW : {ws ws' : Word n} → OneDel ws ws' → SubW ws ws'
-  OneDel→SubW (here g ws) = skip g (SubW-refl ws)
-  OneDel→SubW (there g d) = keep g (OneDel→SubW d)
+  OneDel→SubW (here g ws) = skip g ws ws (SubW-refl ws)
+  OneDel→SubW (there g {ws} {ws'} d) = keep g ws ws' (OneDel→SubW {ws} {ws'} d)
 
-  SubW-trans : {a b c : Word n} → SubW a b → SubW b c → SubW a c
-  SubW-trans sub[] q = q
-  SubW-trans (keep g p) (keep _ q) = keep g (SubW-trans p q)
-  SubW-trans (keep g p) (skip _ q) = skip g (SubW-trans p q)
-  SubW-trans (skip g p) q = skip g (SubW-trans p q)
+  -- (words explicit so that SubW reduces)
+  SubWT : (a b c : Word n) → SubW a b → SubW b c → SubW a c
+  SubWT [] [] [] p q = tt
+  SubWT [] [] (_ ∷ _) p q = ⊥.rec q
+  SubWT [] (_ ∷ _) c p q = ⊥.rec p
+  SubWT (g ∷ as) [] [] p q = p
+  SubWT (g ∷ as) [] (_ ∷ _) p q = ⊥.rec q
+  SubWT (g ∷ as) (h ∷ bs) [] (⊎.inl (_ , p)) q = SubWT as bs [] p q
+  SubWT (g ∷ as) (h ∷ bs) [] (⊎.inr p) q = SubWT as (h ∷ bs) [] p q
+  SubWT (g ∷ as) (h ∷ bs) (k ∷ cs) (⊎.inl (e , p)) (⊎.inl (e' , q)) =
+    ⊎.inl (e ∙ e' , SubWT as bs cs p q)
+  SubWT (g ∷ as) (h ∷ bs) (k ∷ cs) (⊎.inl (e , p)) (⊎.inr q) =
+    ⊎.inr (SubWT as bs (k ∷ cs) p q)
+  SubWT (g ∷ as) (h ∷ bs) (k ∷ cs) (⊎.inr p) q =
+    ⊎.inr (SubWT as (h ∷ bs) (k ∷ cs) p q)
+
+  SubW-trans = SubWT
 
   -- reversal
   OneDel-snoc : (p : Word n) (g : Gen n) → OneDel (p ++ (g ∷ [])) p
@@ -338,13 +363,13 @@ module _ {n : ℕ} where
     Res : Word n → Type
     Res ws = Σ[ v ∈ Word n ] SubW ws v × Reduced v × (evalW v ≡ evalW ws)
     go : (m : ℕ) (ws : Word n) → length ws ≤ m → Res ws
-    go zero [] le = [] , sub[] , Reduced[] , refl
+    go zero [] le = [] , sub[] {n} , Reduced[] , refl
     go zero (g ∷ ws) le = ⊥.rec (¬-<-zero le)
     go (suc m) ws le = step (decReduced ws)
       where
       step : Dec (Reduced ws) → Res ws
       step (yes red) = ws , SubW-refl ws , red , refl
-      step (no nr) = fst r , SubW-trans (OneDel→SubW d1) (SubW-trans (OneDel→SubW d2) (fst (snd r)))
+      step (no nr) = fst r , SubW-trans ws (fst D) (fst r) (OneDel→SubW d1) (SubW-trans (fst D) v (fst r) (OneDel→SubW d2) (fst (snd r)))
                    , fst (snd (snd r)) , snd (snd (snd r)) ∙ e
         where
         D = deletion ws nr
