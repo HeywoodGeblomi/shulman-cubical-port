@@ -15,7 +15,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage7.agda` | Braid and commutation relations; the Coxeter presentation `Word n / ~ ≃ (Fin n ≃ Fin n)`. |
 | `Stage8.agda` | The Coxeter presentation is a group isomorphism `GroupIso (PresGroup n) (SymGroup n)`; Stage 6 cosets are effective. |
 | `Stage9.agda` | Matsumoto's theorem: reduced words for the same permutation are connected by commutation and braid moves alone. |
-| `All.agda` | Imports Stage1 to Stage9. |
+| `Stage10.agda` | Exchange (left and right) and deletion properties; every word has a reduced subword with the same evaluation; the ±1 length step for `sᵢ · w`. |
+| `All.agda` | Imports Stage1 to Stage10. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -369,6 +370,37 @@ The proof goes through Stage 7's normal forms, not the exchange property.
   That evaluates like `nfC c'` but is two letters longer, which contradicts `wordLower`.
 * Two reduced words with equal evaluation reach normal forms with equal codes (`codeInj`).
 
+Stage 10 (`SortSpec.Stage10`):
+
+`OneDel ws ws'` says `ws'` is `ws` with exactly one letter deleted (`here`/`there`); `SubW` is the
+subword relation. `Asc w g` / `Dsc w g` compare `w` at positions `i` and `i+1` for `g = sᵢ`.
+`SwapAt V W a b` says `V` agrees with `W ∘ (a b)` pointwise. With Stage 8's diagram order,
+`g ∷ ws` is `s·w` and `ws ∷ʳ g` is `w·s`.
+
+```agda
+lengthStep : (g : Gen n) (ws : Word n)
+  → (Asc (evalW ws) g → inv (evW (g ∷ ws)) ≡ suc (inv (evW ws)))
+  × (Dsc (evalW ws) g → suc (inv (evW (g ∷ ws))) ≡ inv (evW ws))
+strongDel : (ws : Word n) (a b : Fin n) → toℕ a < toℕ b → toℕ (evW ws b) < toℕ (evW ws a)
+  → Σ[ ws' ∈ Word n ] OneDel ws ws' × SwapAt (evW ws') (evW ws) a b
+exchangeL : (g : Gen n) (ws : Word n) → Reduced ws → ¬ Reduced (g ∷ ws)
+  → Σ[ ws' ∈ Word n ] OneDel ws ws' × (evalW (g ∷ ws) ≡ evalW ws') × Reduced ws'
+exchangeR : (ws : Word n) (g : Gen n) → Reduced ws → ¬ Reduced (ws ∷ʳ g)
+  → Σ[ ws' ∈ Word n ] OneDel ws ws' × (evalW (ws ∷ʳ g) ≡ evalW ws') × Reduced ws'
+deletion : (ws : Word n) → ¬ Reduced ws
+  → Σ[ u ∈ Word n ] Σ[ v ∈ Word n ] OneDel ws u × OneDel u v × (evalW v ≡ evalW ws)
+reducedSubword : (ws : Word n) → Σ[ v ∈ Word n ] SubW ws v × Reduced v × (evalW v ≡ evalW ws)
+```
+
+* `strongDel` is a strong exchange that needs no reducedness: if `a < b` is an inversion of
+  `evalW ws`, deleting one letter gives `evalW ws ∘ (a b)`. Induction on the word: delete the
+  head when `(a, b) = (h, h+1)`; otherwise `s_h` preserves `a < b` (`swℕ-mono`) and the
+  transposition is conjugated through `s_h` pointwise.
+* `exchangeL` is `strongDel` at `(i, i+1)`; the descent comes from Stage 6's `inv-up`/`inv-down`,
+  and `ws'` is reduced by counting length. `exchangeR` follows by reversal (`evalW-rev`).
+* `deletion` and `reducedSubword` iterate the exchange step (fuel on length, no `TERMINATING`).
+* The deleted letter is given as a `OneDel` proof, not as an explicit index.
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
@@ -377,6 +409,4 @@ The proof goes through Stage 7's normal forms, not the exchange property.
 * Any positroid or amplituhedron cell readout.
 * The right-coset counterpart of `uniqueRep` and `cosets≃reps` (`W σ` with `SlicesInOrder`)
   is not stated separately; `Right.minimal≡` gives uniqueness of the minimum.
-* The exchange and deletion properties are not stated separately; Matsumoto's theorem is
-  proved through normal forms instead.
 * Surjectivity onto non-empty bins (`ns i > 0`); it is a separate hypothesis and is not used.
