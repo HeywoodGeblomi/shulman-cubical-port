@@ -19,4 +19,5 @@ import SortSpec.Stage5
 import SortSpec.Stage6
 import SortSpec.Stage7
 import SortSpec.Stage8
+import SortSpec.Stage9
 import SortSpec.All
