@@ -16,7 +16,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage8.agda` | The Coxeter presentation is a group isomorphism `GroupIso (PresGroup n) (SymGroup n)`; Stage 6 cosets are effective. |
 | `Stage9.agda` | Matsumoto's theorem: reduced words for the same permutation are connected by commutation and braid moves alone. |
 | `Stage10.agda` | Exchange (left and right) and deletion properties; every word has a reduced subword with the same evaluation; the ±1 length step for `sᵢ · w`. |
-| `All.agda` | Imports Stage1 to Stage10. |
+| `Stage11.agda` | Surjective colourings: surjective iff every bin is non-empty; k-coloured n-element types with a surjective colouring split as a composition of n into k positive parts plus one BAut per bin (ordered set partitions). |
+| `All.agda` | Imports Stage1 to Stage11. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -401,6 +402,37 @@ reducedSubword : (ws : Word n) → Σ[ v ∈ Word n ] SubW ws v × Reduced v × 
 * `deletion` and `reducedSubword` iterate the exchange step (fuel on length, no `TERMINATING`).
 * The deleted letter is given as a `OneDel` proof, not as an explicit index.
 
+Stage 11 (`SortSpec.Stage11`): non-empty bins. `AllPos ns = (i : Fin k) → 0 < ns i`;
+`isSurjection` is the library's (`(b : B) → ∥ fiber f b ∥₁`).
+
+```agda
+inhab≃pos : ∥ F ≃ Fin m ∥₁ → ∥ F ∥₁ ≃ (0 < m)
+
+-- fixed composition ns (Stage 2)
+surj≃allPos   : (b : Bins ns) → isSurjection (fst (snd b)) ≃ AllPos ns
+surjBinsEquiv : AllPos ns
+  → (Σ[ b ∈ Bins ns ] isSurjection (fst (snd b))) ≃ ((i : Fin k) → BAut (Fin (ns i)))
+surjBinsEmpty : ¬ AllPos ns → ¬ (Σ[ b ∈ Bins ns ] isSurjection (fst (snd b)))
+
+-- all positive compositions (Stage 3), for n k : ℕ
+ColouredSurj    = Σ[ Z ∈ BAut (Fin n) ] Σ[ f ∈ (⟨ Z ⟩ → Fin k) ] isSurjection f
+PosCompositions = Σ[ ns ∈ (Fin k → ℕ) ] (totalSum ns ≡ n) × AllPos ns
+surj≃posSizes : (Z : BAut (Fin n)) (f : ⟨ Z ⟩ → Fin k) → isSurjection f ≃ AllPos (binSizes n k Z f)
+surjAllBins   : ColouredSurj ≃ (Σ[ c ∈ PosCompositions ] ((i : Fin k) → BAut (Fin (fst c i))))
+surjAllBins-sizes : (Z : BAut (Fin n)) (f : ⟨ Z ⟩ → Fin k) (s : isSurjection f)
+  → fst (fst (equivFun surjAllBins (Z , f , s))) ≡ binSizes n k Z f   -- proved by refl
+
+decAllPos : (ns : Fin k → ℕ) → Dec (AllPos ns)
+decSurj   : (n k : ℕ) (Z : BAut (Fin n)) (f : ⟨ Z ⟩ → Fin k) → Dec (isSurjection f)
+```
+
+* `inhab≃pos`: `Fin m` has an element iff `0 < m`; both sides are propositions.
+* Applied to each bin, it turns surjectivity into `AllPos` of the bin sizes. Stage 2's `Bins`
+  carries the mere fiber equivalences, and so does Stage 3's colour profile (`profile`).
+* `surjAllBins` is `Σ-cong-equiv` along Stage 3's `allBins` with that fiberwise equivalence,
+  then a regrouping. The right side is the ordered set partitions of an n-element type into
+  k non-empty blocks.
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
@@ -409,4 +441,3 @@ reducedSubword : (ws : Word n) → Σ[ v ∈ Word n ] SubW ws v × Reduced v × 
 * Any positroid or amplituhedron cell readout.
 * The right-coset counterpart of `uniqueRep` and `cosets≃reps` (`W σ` with `SlicesInOrder`)
   is not stated separately; `Right.minimal≡` gives uniqueness of the minimum.
-* Surjectivity onto non-empty bins (`ns i > 0`); it is a separate hypothesis and is not used.
