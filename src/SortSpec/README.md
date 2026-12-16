@@ -11,7 +11,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage3.agda` | All compositions at once: k-coloured n-element types split as a composition of n plus one BAut per bin. |
 | `Stage4.agda` | Bin-sort, prefix-sum slices, commuting square iff monotone, coset representatives (e_sort- vs e_in-relative). |
 | `Stage5.agda` | Inversion count; the Stage 4 coset representatives are the unique minimal-length elements of their cosets. |
-| `All.agda` | Imports Stage1 to Stage5. |
+| `Stage6.agda` | `inv` is reduced-word length in adjacent transpositions; the bin fibre over `baseBAut` is the coset space `S_n / ∏ S_{n_i}` (for two bins `S_n / (S_a × S_b)`). |
+| `All.agda` | Imports Stage1 to Stage6. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -236,17 +237,57 @@ Applications:
 * e-in-relative (`StableMinimal Z T b e-in ns p h`): `stable-minimal`, `stable-minimal≡` and
   `stable-unique` for `ρ = e-in ∘ e-stable⁻¹`.
 
+Stage 5 also exports `inv-⊎Fin : InvPair f ≃ (InvPair g ⊎ Fin m) → inv f ≡ inv g + m`
+(added with Stage 6, inside the opaque `inv` block).
+
+Stage 6 (`SortSpec.Stage6`):
+
+(A) Adjacent transpositions `sw i` (`s_i`, swapping positions `i` and `i+1`), generators
+`Gen n = Σ[ i ∈ ℕ ] (suc i < n)`, words `Word n = List (Gen n)` and
+`evalW (g ∷ ws) = evalW ws ∘ s_g`.
+
+```agda
+inv-step        : StepResult w (w ∘ s_i)   -- inv (w ∘ s_i) ≡ suc (inv w)  or  suc (inv (w ∘ s_i)) ≡ inv w
+inv-step-left   : StepResult w (s_i ∘ w)   -- the same on the left
+wordLower       : (ws : Word n) → inv (evalW ws) ≤ length ws
+wordExists      : (m : ℕ) (w : Fin n ≃ Fin n) → inv w ≡ m
+                → Σ[ ws ∈ Word n ] (evalW ws ≡ w) × (length ws ≡ m)
+invIsWordLength : (w : Fin n ≃ Fin n)
+                → (Σ[ ws ∈ Word n ] (evalW ws ≡ w) × (length ws ≡ inv w))
+                × ((ws : Word n) → evalW ws ≡ w → inv w ≤ length ws)
+```
+
+`wordExists` is constructive: it searches for an adjacent descent and removes it
+(bubble sort). With no adjacent descent there is no inversion, so `inv w ≡ 0` and `w` is the identity.
+
+(B) For a composition `ns` of `n` (`module Grass ns p`):
+
+```agda
+Colourings = Σ[ f ∈ (Fin n → Fin k) ] (∀ j → ∥ fiber f j ≃ Fin (ns j) ∥₁)
+Reps       = Σ[ σ ∈ Fin n ≃ Fin n ] IncOnSlices (equivFun σ)
+R π π'     = SlicePreserving (π⁻¹ ∘ π')      -- π' ∈ π W,  W = ∏ S_{n_i}
+Cosets     = (Fin n ≃ Fin n) / R             -- set-quotient HIT
+
+colourings≃reps   : Colourings ≃ Reps        -- f ↦ e-sort ∘ e-bin-sort⁻¹ (Stage 4 σ)
+cosets≃reps       : Cosets ≃ Reps            -- every coset has exactly one IncOnSlices element
+cosets≃colourings : Cosets ≃ Colourings
+binsFiber         : fiber (fst : Bins ns → BAut (Fin n)) baseBAut ≃ Colourings
+binsFiber≃cosets  : fiber (fst : Bins ns → BAut (Fin n)) baseBAut ≃ Cosets
+```
+
+For two bins, `Grass2 a b` gives `grassmannian : Cosets ≃ Colourings` for `S_{a+b} / (S_a × S_b)`,
+and `binsFiber₂ a b` identifies the fibre of `Bins (two a b)` over `baseBAut` with the coset set.
+The inverse of `cosets≃reps` is `σ ↦ [ σ ]`. Its well-definedness goes through the colouring
+`slc ∘ π⁻¹`, which is constant on cosets. The quotient is the full `SetQuotients` HIT.
+
 ## Not proved here
 
-* The correspondence with Grassmannians or partial flag varieties through the coset
-  `S_n / ∏ S_{n_i}` (for two bins, `S_n / (S_a × S_b)`). This is a stated external link
-  only. `binsEquiv₂` is an equivalence of classifying spaces; the coset set appears only
-  in a fiber over `baseBAut` once an input framing `Z ≃ Fin n` is fixed. No Agda statement
-  here mentions it.
+* The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
+  the coset set `S_n / ∏ S_{n_i}` (`binsFiber≃cosets`, `Grass2.grassmannian`). Nothing here
+  mentions Gr(a, n), Schubert cells or flag varieties themselves.
 * Any positroid or amplituhedron cell readout.
-* That `inv` equals the Coxeter length, i.e. the length of a reduced word in adjacent
-  transpositions. This is the standard fact. Stage 5 proves minimality and uniqueness for `inv`.
-* That every coset `σ W` contains an `IncOnSlices` element. Existence is shown only for the
-  Stage 4 constructions (`σ-inc`, `stable-inc`). The right-coset counterpart of `uniqueRep`
+* The right-coset counterpart of `uniqueRep` and `cosets≃reps` (`W σ` with `SlicesInOrder`)
   is not stated separately; `Right.minimal≡` gives uniqueness of the minimum.
+* A Coxeter presentation of S_n (braid and commutation relations); Stage 6 uses words
+  only for length.
 * Surjectivity onto non-empty bins (`ns i > 0`); it is a separate hypothesis and is not used.

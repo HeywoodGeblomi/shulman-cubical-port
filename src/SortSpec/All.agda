@@ -6,3 +6,4 @@ open import SortSpec.Stage2 public
 open import SortSpec.Stage3 public
 open import SortSpec.Stage4 public
 open import SortSpec.Stage5 public
+open import SortSpec.Stage6 public

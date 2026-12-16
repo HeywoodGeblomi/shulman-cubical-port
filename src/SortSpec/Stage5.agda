@@ -135,6 +135,11 @@ module _ {n : ℕ} where
    inv-⊎ : (f g h : Fin n → Fin n) → InvPair f ≃ (InvPair g ⊎.⊎ InvPair h) → inv f ≡ inv g + inv h
    inv-⊎ f g h e = cardEquiv (InvFS f) (_ , isFinSet⊎ (InvFS g) (InvFS h)) ∣ e ∣₁ ∙ card+ (InvFS g) (InvFS h)
 
+   inv-⊎Fin : (f g : Fin n → Fin n) (m : ℕ) → InvPair f ≃ (InvPair g ⊎.⊎ Fin m) → inv f ≡ inv g + m
+   inv-⊎Fin f g m e =
+     cardEquiv (InvFS f) (_ , isFinSet⊎ (InvFS g) (Fin m , isFinSetFin)) ∣ e ∣₁
+     ∙ card+ (InvFS g) (Fin m , isFinSetFin)
+
    inv≡0→empty : (f : Fin n → Fin n) → inv f ≡ 0 → ¬ InvPair f
    inv≡0→empty f q x = PT.rec ⊥.isProp⊥ (λ e → equivFun e x) (cardReflection {X = InvFS f} q)
 
