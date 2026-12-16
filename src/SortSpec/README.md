@@ -13,7 +13,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage5.agda` | Inversion count; the Stage 4 coset representatives are the unique minimal-length elements of their cosets. |
 | `Stage6.agda` | `inv` is reduced-word length in adjacent transpositions; the bin fibre over `baseBAut` is the coset space `S_n / ∏ S_{n_i}` (for two bins `S_n / (S_a × S_b)`). |
 | `Stage7.agda` | Braid and commutation relations; the Coxeter presentation `Word n / ~ ≃ (Fin n ≃ Fin n)`. |
-| `All.agda` | Imports Stage1 to Stage7. |
+| `Stage8.agda` | The Coxeter presentation is a group isomorphism `GroupIso (PresGroup n) (SymGroup n)`; Stage 6 cosets are effective. |
+| `All.agda` | Imports Stage1 to Stage8. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -316,6 +317,33 @@ so they act on positions `1 … n`.
 * `codeInj`: equal evaluations force equal codes. `j` is the position sent to 0.
 * The inverse of `presentation` is the bubble-sort word of Stage 6 (`wordExists`).
 
+Stage 8 (`SortSpec.Stage8`):
+
+Composition order: `evalW (g ∷ ws) = compEquiv (sE g) (evalW ws)`, whose function is
+`evalW ws ∘ s_g`.
+
+```agda
+evalW-++ : (ws₁ ws₂ : Word n) → evalW (ws₁ ++ ws₂) ≡ compEquiv (evalW ws₁) (evalW ws₂)
+           -- function: evalW ws₂ ∘ evalW ws₁, so the left word is applied first
+evalW-rev : (ws : Word n) → evalW (rev ws) ≡ invEquiv (evalW ws)
+```
+
+Group structures:
+
+* `PresGroup n` on `Pres n`: `[ws₁] · [ws₂] = [ws₁ ++ ws₂]` (`rec2`, well-defined by `~++R` and `~++L`),
+  unit `[[]]`, inverse `[ws]⁻¹ = [rev ws]` (well-defined by `complete` and `evalW-rev`).
+  The inverse laws are `revR : ws ++ rev ws ~ []` and `revL : rev ws ++ ws ~ []`.
+* `SymGroup n` on `Fin n ≃ Fin n`: `σ · τ = compEquiv σ τ`, unit `idEquiv`, inverse `invEquiv`.
+
+```agda
+presentationHom : IsGroupHom (PresGroup n .snd) (Iso.fun (equivToIso (presentation n))) (SymGroup n .snd)
+presentationIso : GroupIso (PresGroup n) (SymGroup n)
+```
+
+Optional: Stage 6 cosets are effective,
+`cosetsEffective ns p : (π π' : Fin n ≃ Fin n) → ([ π ] ≡ [ π' ]) ≃ R π π'`,
+via `cosets≃reps` and `rt2`.
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
@@ -324,7 +352,5 @@ so they act on positions `1 … n`.
 * Any positroid or amplituhedron cell readout.
 * The right-coset counterpart of `uniqueRep` and `cosets≃reps` (`W σ` with `SlicesInOrder`)
   is not stated separately; `Right.minimal≡` gives uniqueness of the minimum.
-* Group structure on `Pres n` (concatenation, inverse word) and that `presentation` is a group
-  isomorphism; only the underlying equivalence of sets is stated. Matsumoto's theorem (reduced
-  words are connected by braid/commutation moves alone) is not proved.
+* Matsumoto's theorem (reduced words are connected by braid/commutation moves alone).
 * Surjectivity onto non-empty bins (`ns i > 0`); it is a separate hypothesis and is not used.
