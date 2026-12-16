@@ -12,7 +12,8 @@ Cubical Agda development, checked with `--safe`, with no holes, postulates or
 | `Stage4.agda` | Bin-sort, prefix-sum slices, commuting square iff monotone, coset representatives (e_sort- vs e_in-relative). |
 | `Stage5.agda` | Inversion count; the Stage 4 coset representatives are the unique minimal-length elements of their cosets. |
 | `Stage6.agda` | `inv` is reduced-word length in adjacent transpositions; the bin fibre over `baseBAut` is the coset space `S_n / ∏ S_{n_i}` (for two bins `S_n / (S_a × S_b)`). |
-| `All.agda` | Imports Stage1 to Stage6. |
+| `Stage7.agda` | Braid and commutation relations; the Coxeter presentation `Word n / ~ ≃ (Fin n ≃ Fin n)`. |
+| `All.agda` | Imports Stage1 to Stage7. |
 
 The vendored `BAut` module is needed because this repository builds against
 agda/cubical v0.9, which does not contain `Cubical/Homotopy/BAut.agda`.
@@ -280,6 +281,41 @@ and `binsFiber₂ a b` identifies the fibre of `Bins (two a b)` over `baseBAut` 
 The inverse of `cosets≃reps` is `σ ↦ [ σ ]`. Its well-definedness goes through the colouring
 `slc ∘ π⁻¹`, which is constant on cosets. The quotient is the full `SetQuotients` HIT.
 
+Stage 7 (`SortSpec.Stage7`):
+
+(1) Relations on the Stage 6 generators (`sw²` is from Stage 6):
+
+```agda
+sw-invol : (λ x → sw i (sw i x)) ≡ (λ x → x)
+sw-comm  : suc j < n → suc (suc i) ≤ j → (x : Fin n) → sw i (sw j x) ≡ sw j (sw i x)
+sw-braid : suc (suc i) < n → (x : Fin n)
+         → sw i (sw (suc i) (sw i x)) ≡ sw (suc i) (sw i (sw (suc i) x))
+```
+
+(2) The presentation. `_~_` is an inductive relation on `Word n`: refl, sym, trans, `~cons`
+(congruence under `g ∷_`), and the three rules `~sq : g ∷ g ∷ t ~ t`,
+`~comm : g ∷ h ∷ t ~ h ∷ g ∷ t` (when `fst g + 2 ≤ fst h`) and
+`~braid : g ∷ h ∷ g ∷ t ~ h ∷ g ∷ h ∷ t` (when `fst h ≡ suc (fst g)`).
+Rewriting inside a word follows from `~cons` (`~++L`).
+
+```agda
+soundEq      : ws ~ ws' → evalW ws ≡ evalW ws'          -- easy direction
+complete     : evalW ws ≡ evalW ws' → ws ~ ws'          -- hard direction
+Pres n       = Word n / _~_                             -- SetQuotients HIT
+presentation : (n : ℕ) → Pres n ≃ (Fin n ≃ Fin n)
+codeEquiv    : (n : ℕ) → Code n ≃ (Fin n ≃ Fin n)       -- Code 0 = Unit, Code (suc n) = (Σ j , j < suc n) × Code n
+```
+
+The hard direction uses normal forms `nfC (suc n) ((j , _) , c) = C_j ++ liftW (nfC n c)`.
+Here `C_j = [j-1, …, 1, 0]` is a descending run, and `liftW` shifts generators up by one,
+so they act on positions `1 … n`.
+* `CL`: one generator times a normal form is ~ a normal form. The four cases (i = j, i+1 = j,
+  i+1 < j, j < i) use `~sq`, `~braid` (`braidPast`) and `~comm` (`commPast`), plus the
+  induction hypothesis on `n` through `~lift`.
+* `toNF`: every word is ~ a normal form.
+* `codeInj`: equal evaluations force equal codes. `j` is the position sent to 0.
+* The inverse of `presentation` is the bubble-sort word of Stage 6 (`wordExists`).
+
 ## Not proved here
 
 * The geometric side of the Grassmannian or flag link: Stage 6 identifies the bin fibre with
@@ -288,6 +324,7 @@ The inverse of `cosets≃reps` is `σ ↦ [ σ ]`. Its well-definedness goes thr
 * Any positroid or amplituhedron cell readout.
 * The right-coset counterpart of `uniqueRep` and `cosets≃reps` (`W σ` with `SlicesInOrder`)
   is not stated separately; `Right.minimal≡` gives uniqueness of the minimum.
-* A Coxeter presentation of S_n (braid and commutation relations); Stage 6 uses words
-  only for length.
+* Group structure on `Pres n` (concatenation, inverse word) and that `presentation` is a group
+  isomorphism; only the underlying equivalence of sets is stated. Matsumoto's theorem (reduced
+  words are connected by braid/commutation moves alone) is not proved.
 * Surjectivity onto non-empty bins (`ns i > 0`); it is a separate hypothesis and is not used.
