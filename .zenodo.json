@@ -1,0 +1,28 @@
+{
+  "upload_type": "software",
+  "title": "shulman-cubical-port: Shulman's idempotents, three results in Cubical Agda",
+  "description": "<p>A Cubical Agda port of M. Shulman, <i>Idempotents in intensional type theory</i> (LMCS 12(3:9), 2016, arXiv:1507.03634), depending only on agda/cubical v0.9 and checked with Agda 2.8.0.2 under --safe. Three targets are clean: Theorem 3.7 (every pre-idempotent on an hSet splits), Theorem 5.3 with Lemma 5.2 (every quasi-idempotent splits), and Theorem 4.6 (f(Z) = Z + C on BAut(C) is a pre-idempotent that does not split, and is not quasi-idempotent for any I). Univalence is a theorem in Cubical Agda, not an axiom, and nothing is postulated. The repository also contains the classifying-space lemmas for BAut, a decidable-subset retract lemma, and SortSpec stages 1-18, a symmetry-invariant sort specification on BAut (Fin n). Six negative controls are rejected, each for its expected error.</p><p>Scope: Corollary 4.7, the independence result for MLTT, is a metatheorem and is not stated internally. Nothing in this repository has been proposed or submitted upstream.</p><p>Version 0.1.1 is a packaging release. It adds a technical one-pager as a PDF and a 300 DPI PNG, plus this metadata. The Agda sources, the MIT license and the v0.1.0 tag are unchanged. The earlier v0.1.0 GitHub Release has no attached assets.</p>",
+  "creators": [
+    {
+      "name": "Geblomi, Heywood"
+    }
+  ],
+  "license": "mit",
+  "keywords": [
+    "Cubical Agda",
+    "Agda",
+    "homotopy type theory",
+    "idempotents",
+    "Shulman",
+    "univalence",
+    "formal verification",
+    "BAut"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/HeywoodGeblomi/shulman-cubical-port",
+      "relation": "isSupplementTo"
+    }
+  ],
+  "version": "v0.1.1"
+}

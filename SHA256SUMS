@@ -49,3 +49,7 @@ f5b7da8a0b345b154cc764078ac5924089587f309f6b3532647f6d1cc9a7d434  ./src/SortSpec
 2728d03880162b325e263da557f410ef0aca27ed1a1a5da49ba10466f9581c17  ./src/SortSpec/Stage17.agda
 f55be97371c10de0f90c9ef33de9d9d9ad2743f611c60876f3d9f46228695efe  ./src/SortSpec/Stage18.agda
 5950f5b91a4dd01fa45eb7c647be3a0b6ef54eaad5d8cff7f55e802322710930  ./.github/workflows/ci.yml
+a4e3efa781c278de80c7f6c3600f4a2b7049ff25bab5e59c77556ad8dc939f1c  ./.zenodo.json
+39f5939e36b14eaef8ede846434ffaf3d6c726a909494a0af62b05f8682ddfdf  ./make_onepagers.py
+2761b372e8a9839d77d9f41af1b2e286d98329e32a139868aa226df2fb9f00e3  ./shulman-cubical-port-one-pager-v0.1.1.pdf
+8f40736525b2dde46cd3b4a2ee64dfab38bc0a11e548f4064ddeceb8fbb7ace9  ./shulman-cubical-port-one-pager-v0.1.1.png
